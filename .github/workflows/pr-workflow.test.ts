@@ -69,6 +69,8 @@ describe("PR workflow LLM review", () => {
     expect(quality).toContain("pnpm typecheck");
     expect(quality).toContain("pnpm test");
     expect(quality).toContain("pnpm check:boundaries");
+    expect(quality).toContain("::error::Quality checks failed:");
+    expect(quality).toContain('check_outcome "format:check"');
     expect(quality).not.toContain("needs:");
     expect(quality).not.toContain(CURSOR_AGENT_INVOCATION);
   });

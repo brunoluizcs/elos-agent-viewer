@@ -76,17 +76,25 @@ jobs:
         if: always()
         run: |
           failed=0
-          for outcome in \
-            "${{ steps.lint.outcome }}" \
-            "${{ steps.format_check.outcome }}" \
-            "${{ steps.typecheck.outcome }}" \
-            "${{ steps.test.outcome }}" \
-            "${{ steps.check_boundaries.outcome }}"; do
+          reasons=()
+          check_outcome() {
+            local name="$1"
+            local outcome="$2"
             if [ "$outcome" != "success" ]; then
               failed=1
+              reasons+=("${name}=${outcome}")
             fi
-          done
-          exit "$failed"
+          }
+          check_outcome "lint" "${{ steps.lint.outcome }}"
+          check_outcome "format:check" "${{ steps.format_check.outcome }}"
+          check_outcome "typecheck" "${{ steps.typecheck.outcome }}"
+          check_outcome "test" "${{ steps.test.outcome }}"
+          check_outcome "check:boundaries" "${{ steps.check_boundaries.outcome }}"
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::Quality checks failed: ${reasons[*]}"
+            exit 1
+          fi
+          echo "All quality checks passed."
 
   llm-review:
     needs: quality
