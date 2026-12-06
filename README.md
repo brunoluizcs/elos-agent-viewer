@@ -1,6 +1,6 @@
 # Agent Viewer
 
-Agent Viewer is a pnpm TypeScript monorepo for replaying and visualizing Cursor agent sessions. JSONL logs flow through `adapter-cursor` into `domain` and `state-engine`, then to a `Renderer` port implemented by the Vite + React app in `apps/viewer`.
+Agent Viewer is a pnpm TypeScript monorepo for replaying and visualizing Cursor agent sessions. JSONL logs flow through `adapter-cursor` into `domain`, through `state-engine` (`ingest` / `tick` with injectable clock and min scene duration), then to typed **`SceneChange`** snapshots on the `Renderer` port (see [ADR-0007](./docs/adr/0007-scene-contract-and-state-engine.md)) implemented by the Vite + React app in `apps/viewer`.
 
 Domain events are a discriminated union: `SessionStarted`, `Thinking`, `ReadingFile`, `EditingFile`, `RunningCommand`, `SubagentStarted`, `SubagentFinished`, `ToolCall`, `Finished`, and `Failed`. `canTransition` reports which kind may follow another. Redacted CLI captures used by adapter tests live in `packages/adapter-cursor/fixtures/`.
 
@@ -57,3 +57,4 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm check:boun
   - [ADR-0004: Two-stage PR review](./docs/adr/0004-two-stage-pr-review.md)
   - [ADR-0005: Domain event discriminated union](./docs/adr/0005-domain-event-model.md)
   - [ADR-0006: Unknown events and fixture redaction](./docs/adr/0006-unknown-events-and-fixture-redaction.md)
+  - [ADR-0007: Scene contract and state-engine API](./docs/adr/0007-scene-contract-and-state-engine.md)

@@ -3,7 +3,8 @@ import type { DomainEvent } from "@agent-viewer/domain";
 import { mapDomainKindToScene } from "./map-event-to-scene.js";
 
 /** V1: tool/read events without actorId belong to main (ADR-0007). */
-export function actorForDomainEvent(_event: DomainEvent): string {
+export function actorForDomainEvent(event: DomainEvent): string {
+  void event;
   return "main";
 }
 
