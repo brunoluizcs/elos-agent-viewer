@@ -35,7 +35,11 @@ importers:
 
   apps/viewer: {}
 
-  packages/adapter-cursor: {}
+  packages/adapter-cursor:
+    dependencies:
+      '@agent-viewer/domain':
+        specifier: workspace:*
+        version: link:../domain
 
   packages/domain: {}
 
