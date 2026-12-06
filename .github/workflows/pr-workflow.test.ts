@@ -58,6 +58,7 @@ describe("PR workflow LLM review", () => {
     expect(llmReview).not.toContain("pnpm typecheck");
     expect(llmReview).not.toContain("pnpm test");
     expect(llmReview).not.toContain("pnpm check:boundaries");
+    expect(llmReview).not.toContain("pnpm check:fixture-redaction");
   });
 
   it("keeps the deterministic quality job in front of review", () => {
@@ -69,6 +70,8 @@ describe("PR workflow LLM review", () => {
     expect(quality).toContain("pnpm typecheck");
     expect(quality).toContain("pnpm test");
     expect(quality).toContain("pnpm check:boundaries");
+    expect(quality).toContain("pnpm check:fixture-redaction");
+    expect(quality).toContain('check_outcome "check:fixture-redaction"');
     expect(quality).toContain("::error::Quality checks failed:");
     expect(quality).toContain('check_outcome "format:check"');
     expect(quality).not.toContain("needs:");

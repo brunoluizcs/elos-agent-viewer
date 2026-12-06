@@ -49,6 +49,11 @@ jobs:
         continue-on-error: true
         run: pnpm check:boundaries
 
+      - name: Fixture redaction
+        id: check_fixture_redaction
+        continue-on-error: true
+        run: pnpm check:fixture-redaction
+
       - name: Write quality summary
         if: always()
         run: |
@@ -63,6 +68,7 @@ jobs:
             echo "| typecheck | ${{ steps.typecheck.outcome }} |"
             echo "| test | ${{ steps.test.outcome }} |"
             echo "| check:boundaries | ${{ steps.check_boundaries.outcome }} |"
+            echo "| check:fixture-redaction | ${{ steps.check_fixture_redaction.outcome }} |"
           } > quality-summary/summary.md
 
       - name: Upload quality summary
@@ -90,6 +96,7 @@ jobs:
           check_outcome "typecheck" "${{ steps.typecheck.outcome }}"
           check_outcome "test" "${{ steps.test.outcome }}"
           check_outcome "check:boundaries" "${{ steps.check_boundaries.outcome }}"
+          check_outcome "check:fixture-redaction" "${{ steps.check_fixture_redaction.outcome }}"
           if [ "$failed" -ne 0 ]; then
             echo "::error::Quality checks failed: ${reasons[*]}"
             exit 1

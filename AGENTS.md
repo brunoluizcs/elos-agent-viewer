@@ -7,7 +7,7 @@ This repository is a **pnpm monorepo** for visualizing agent activity. Work stay
 | Workspace      | Path                           | Role                                                                            |
 | -------------- | ------------------------------ | ------------------------------------------------------------------------------- |
 | Viewer app     | `apps/viewer` (`viewer`)       | Vite + React UI shell                                                           |
-| Domain         | `@agent-viewer/domain`         | Domain events and types (no UI, no Cursor format)                               |
+| Domain         | `@agent-viewer/domain`         | Discriminated agent events and `canTransition` (no UI, no Cursor format)        |
 | Cursor adapter | `@agent-viewer/adapter-cursor` | **Only** package that parses Cursor JSON/JSONL lines into domain events         |
 | State engine   | `@agent-viewer/state-engine`   | Scene/state logic with an **injectable** `Clock` (no wall-clock in public APIs) |
 | Renderer port  | `@agent-viewer/renderer-port`  | `Renderer` contract and scene-change types (no React/DOM/Cursor)                |
@@ -26,8 +26,8 @@ JSONL (Cursor CLI) → @agent-viewer/adapter-cursor → @agent-viewer/domain
                                                    apps/viewer
 ```
 
-- **Ingest:** Raw lines enter through `adapter-cursor`, which maps them to domain events (or ignores unknown lines).
-- **Core:** `domain` holds portable types; `state-engine` applies timing and scene rules using injected time.
+- **Ingest:** Raw lines enter through `adapter-cursor`, which maps them to domain events. A valid line with an unmapped type becomes `ToolCall` (original type kept on `sourceType`). Invalid JSON is skipped. An injected logger can record both cases. Partial text deltas are collapsed before events are emitted.
+- **Core:** `domain` holds the event union and `canTransition`; `state-engine` applies timing and scene rules using injected time.
 - **Output:** The viewer implements `Renderer` from `renderer-port` and renders scene changes; it must not parse Cursor JSONL itself.
 
 ## Dependency rules (hard bans)
@@ -37,10 +37,18 @@ JSONL (Cursor CLI) → @agent-viewer/adapter-cursor → @agent-viewer/domain
 
 Related boundaries (also enforced by `pnpm check:boundaries` once present): `@agent-viewer/renderer-port` stays free of React and `adapter-cursor`; only `adapter-cursor` may depend on `domain` among feature packages for parsing.
 
+## Domain events
+
+`@agent-viewer/domain` kinds: `SessionStarted`, `Thinking`, `ReadingFile`, `EditingFile`, `RunningCommand`, `SubagentStarted`, `SubagentFinished`, `ToolCall`, `Finished`, `Failed`. `canTransition(from, to)` is pure. `Finished` and `Failed` have no outgoing kinds.
+
+## Agent fixtures
+
+Redacted `stream-json` captures live in `packages/adapter-cursor/fixtures/` (`read`, `edit-test`, `subagent`, `failed`, plus a `partial` / `no-partial` pair). Adapter tests read those files only. `pnpm check:fixture-redaction` fails on `/Users/`, an API-key assignment, or a `sk-` token marker. Do not re-capture fixtures in CI. Details: `packages/adapter-cursor/fixtures/README.md`.
+
 ## Architecture decisions
 
 Stack, package layout, viewer shell, and PR review process are documented under **`docs/adr/`** (especially ADR-0003 for package boundaries). Read accepted ADRs before changing dependencies, CI, or cross-package imports.
 
 ## Local quality commands
 
-From the repo root after `pnpm install`: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm check:boundaries`, `pnpm dev`. Human-oriented steps live in `README.md` when present.
+From the repo root after `pnpm install`: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm check:boundaries`, `pnpm check:fixture-redaction`, `pnpm dev`. Human-oriented steps live in `README.md` when present.
