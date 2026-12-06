@@ -87,3 +87,47 @@ jobs:
             fi
           done
           exit "$failed"
+
+  llm-review:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download quality summary
+        uses: actions/download-artifact@v4
+        with:
+          name: quality-summary
+          path: quality-summary
+
+      - name: Install cursor-agent
+        run: |
+          curl https://cursor.com/install -fsS | bash
+          "$HOME/.local/bin/cursor-agent" --version
+
+      - name: Review pull request with cursor-agent
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PR_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          prompt_file="$(mktemp)"
+          {
+            cat .github/pr-review-prompt.md
+            printf '\n\n## Run context\n\n'
+            printf 'Repository: %s\n' "$PR_REPOSITORY"
+            printf 'Pull request number: %s\n' "$PR_NUMBER"
+            printf 'Head SHA: %s\n' "$PR_HEAD_SHA"
+            printf '\n\n## Quality summary\n\n'
+            cat quality-summary/summary.md
+          } > "$prompt_file"
+          "$HOME/.local/bin/cursor-agent" -p --output-format json --force --trust "$(cat "$prompt_file")"
