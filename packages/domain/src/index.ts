@@ -1,6 +1,17 @@
-/** Stub domain event; Cursor-specific shapes belong in the adapter. */
-export type DomainEvent = {
-  readonly id: string;
-  readonly kind: string;
-  readonly at: number;
-};
+export {
+  DOMAIN_EVENT_KINDS,
+  type DomainEvent,
+  type DomainEventKind,
+  type EditingFileEvent,
+  type FailedEvent,
+  type FinishedEvent,
+  type JsonObject,
+  type JsonValue,
+  type ReadingFileEvent,
+  type RunningCommandEvent,
+  type SessionStartedEvent,
+  type SubagentFinishedEvent,
+  type SubagentStartedEvent,
+  type ThinkingEvent,
+  type ToolCallEvent,
+} from "./events.js";

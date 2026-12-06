@@ -7,11 +7,12 @@ type CursorLineShape = {
 };
 
 function isCursorLineShape(value: unknown): value is CursorLineShape {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
  * Parses one JSONL line from a Cursor agent stream into a domain event, or null when unrecognized.
+ * Bridge: every recognized line is a ToolCall until explicit kind mapping lands.
  */
 export function parseCursorLine(line: string): DomainEvent | null {
   let parsed: unknown;
@@ -37,7 +38,9 @@ export function parseCursorLine(line: string): DomainEvent | null {
 
   return {
     id,
-    kind: type,
+    kind: "ToolCall",
     at: timestamp,
+    sourceType: type,
+    payload: {},
   };
 }

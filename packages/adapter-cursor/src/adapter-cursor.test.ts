@@ -16,8 +16,10 @@ describe("@agent-viewer/adapter-cursor", () => {
 
     expect(event).toEqual({
       id: "msg-1",
-      kind: "assistant",
+      kind: "ToolCall",
       at: 1_700_000_000_000,
+      sourceType: "assistant",
+      payload: {},
     } satisfies DomainEvent);
   });
 
