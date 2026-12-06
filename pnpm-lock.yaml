@@ -80,7 +80,14 @@ importers:
 
   packages/renderer-port: {}
 
-  packages/state-engine: {}
+  packages/state-engine:
+    dependencies:
+      '@agent-viewer/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@agent-viewer/renderer-port':
+        specifier: workspace:*
+        version: link:../renderer-port
 
 packages:
 
