@@ -1,1 +1,1 @@
-export type { Renderer, SceneChange } from "./renderer.js";
+export type { Renderer, Scene, SceneChange, SceneStatus } from "./renderer.js";

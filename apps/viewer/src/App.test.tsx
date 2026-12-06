@@ -15,7 +15,16 @@ describe("App", () => {
   });
 
   it("implements the renderer port", () => {
-    const change: SceneChange = { sceneId: "shell" };
+    const change: SceneChange = {
+      id: "shell-1",
+      actor: "main",
+      scene: "thinking",
+      targets: [],
+      startedAt: 0,
+      minDuration: 600,
+      status: "active",
+      sourceEvents: [],
+    };
 
     expect(createShellRenderer().render(change)).toBeUndefined();
   });
