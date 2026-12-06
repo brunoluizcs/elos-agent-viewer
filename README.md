@@ -1,6 +1,8 @@
 # Agent Viewer
 
-Agent Viewer is a pnpm TypeScript monorepo for replaying and visualizing Cursor agent sessions. JSONL logs flow through `adapter-cursor` into `domain` and `state-engine`, then to a `Renderer` port implemented by the Vite + React app in `apps/viewer`. This repository is the kickoff scaffold: packages, quality tooling, and docs—not the full timeline or live capture pipeline yet.
+Agent Viewer is a pnpm TypeScript monorepo for replaying and visualizing Cursor agent sessions. JSONL logs flow through `adapter-cursor` into `domain` and `state-engine`, then to a `Renderer` port implemented by the Vite + React app in `apps/viewer`.
+
+Domain events are a discriminated union: `SessionStarted`, `Thinking`, `ReadingFile`, `EditingFile`, `RunningCommand`, `SubagentStarted`, `SubagentFinished`, `ToolCall`, `Finished`, and `Failed`. `canTransition` reports which kind may follow another. Redacted CLI captures used by adapter tests live in `packages/adapter-cursor/fixtures/`.
 
 ## Prerequisites
 
@@ -31,17 +33,18 @@ pnpm test
 
 ## Quality checks
 
-| Command                 | What it does                                                       |
-| ----------------------- | ------------------------------------------------------------------ |
-| `pnpm lint`             | ESLint across apps and packages                                    |
-| `pnpm format:check`     | Prettier check (no writes)                                         |
-| `pnpm typecheck`        | `tsc --noEmit` in each workspace that defines a `typecheck` script |
-| `pnpm check:boundaries` | Package import rules (`scripts/check-package-boundaries.mjs`)      |
+| Command                        | What it does                                                                                    |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `pnpm lint`                    | ESLint across apps and packages                                                                 |
+| `pnpm format:check`            | Prettier check (no writes)                                                                      |
+| `pnpm typecheck`               | `tsc --noEmit` in each workspace that defines a `typecheck` script                              |
+| `pnpm check:boundaries`        | Package import rules (`scripts/check-package-boundaries.mjs`)                                   |
+| `pnpm check:fixture-redaction` | Reject `/Users/`, API-key assignments, and `sk-` markers in `packages/adapter-cursor/fixtures/` |
 
 Run the usual local gate before opening a PR:
 
 ```bash
-pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm check:boundaries
+pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm check:boundaries && pnpm check:fixture-redaction
 ```
 
 ## Architecture and decisions
@@ -52,3 +55,5 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm check:boun
   - [ADR-0002: React viewer shell](./docs/adr/0002-react-viewer-shell.md)
   - [ADR-0003: pnpm clean-architecture packages](./docs/adr/0003-pnpm-clean-architecture-packages.md)
   - [ADR-0004: Two-stage PR review](./docs/adr/0004-two-stage-pr-review.md)
+  - [ADR-0005: Domain event discriminated union](./docs/adr/0005-domain-event-model.md)
+  - [ADR-0006: Unknown events and fixture redaction](./docs/adr/0006-unknown-events-and-fixture-redaction.md)
