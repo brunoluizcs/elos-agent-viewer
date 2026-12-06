@@ -1,0 +1,141 @@
+name: PR
+
+on:
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        run: pnpm lint
+
+      - name: Format check
+        id: format_check
+        continue-on-error: true
+        run: pnpm format:check
+
+      - name: Typecheck
+        id: typecheck
+        continue-on-error: true
+        run: pnpm typecheck
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        run: pnpm test
+
+      - name: Package boundaries
+        id: check_boundaries
+        continue-on-error: true
+        run: pnpm check:boundaries
+
+      - name: Write quality summary
+        if: always()
+        run: |
+          mkdir -p quality-summary
+          {
+            echo "# Quality job summary"
+            echo ""
+            echo "| Check | Outcome |"
+            echo "| --- | --- |"
+            echo "| lint | ${{ steps.lint.outcome }} |"
+            echo "| format:check | ${{ steps.format_check.outcome }} |"
+            echo "| typecheck | ${{ steps.typecheck.outcome }} |"
+            echo "| test | ${{ steps.test.outcome }} |"
+            echo "| check:boundaries | ${{ steps.check_boundaries.outcome }} |"
+          } > quality-summary/summary.md
+
+      - name: Upload quality summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-summary
+          path: quality-summary/
+
+      - name: Fail if any quality check failed
+        if: always()
+        run: |
+          failed=0
+          reasons=()
+          check_outcome() {
+            local name="$1"
+            local outcome="$2"
+            if [ "$outcome" != "success" ]; then
+              failed=1
+              reasons+=("${name}=${outcome}")
+            fi
+          }
+          check_outcome "lint" "${{ steps.lint.outcome }}"
+          check_outcome "format:check" "${{ steps.format_check.outcome }}"
+          check_outcome "typecheck" "${{ steps.typecheck.outcome }}"
+          check_outcome "test" "${{ steps.test.outcome }}"
+          check_outcome "check:boundaries" "${{ steps.check_boundaries.outcome }}"
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::Quality checks failed: ${reasons[*]}"
+            exit 1
+          fi
+          echo "All quality checks passed."
+
+  llm-review:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download quality summary
+        uses: actions/download-artifact@v4
+        with:
+          name: quality-summary
+          path: quality-summary
+
+      - name: Install cursor-agent
+        run: |
+          curl https://cursor.com/install -fsS | bash
+          "$HOME/.local/bin/cursor-agent" --version
+
+      - name: Review pull request with cursor-agent
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PR_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          prompt_file="$(mktemp)"
+          {
+            cat .github/pr-review-prompt.md
+            printf '\n\n## Run context\n\n'
+            printf 'Repository: %s\n' "$PR_REPOSITORY"
+            printf 'Pull request number: %s\n' "$PR_NUMBER"
+            printf 'Head SHA: %s\n' "$PR_HEAD_SHA"
+            printf '\n\n## Quality summary\n\n'
+            cat quality-summary/summary.md
+          } > "$prompt_file"
+          "$HOME/.local/bin/cursor-agent" -p --output-format json --force --trust "$(cat "$prompt_file")"
