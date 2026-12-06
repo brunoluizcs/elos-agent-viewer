@@ -15,3 +15,5 @@ export {
   type ThinkingEvent,
   type ToolCallEvent,
 } from "./events.js";
+
+export { canTransition } from "./transitions.js";
