@@ -181,9 +181,7 @@ describe("App", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        const body = url.includes("subagent.no-partial")
-          ? subagentScenes
-          : [];
+        const body = url.includes("subagent.no-partial") ? subagentScenes : [];
         return { ok: true, json: async () => body };
       }),
     );
