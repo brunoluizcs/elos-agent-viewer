@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import type { DomainEvent } from "@agent-viewer/domain";
 import { describe, expect, it } from "vitest";
 
+import { coalesceLeadingSameKindAndActor } from "./coalesce.js";
 import { createFakeClock, createStateEngine } from "./index.js";
 import { mapDomainKindToScene } from "./map-event-to-scene.js";
 
@@ -284,5 +285,89 @@ describe("@agent-viewer/state-engine", () => {
     expect(sources).not.toMatch(/Date\.now\b/);
     expect(sources).not.toMatch(/performance\.now\b/);
     expect(sources).not.toContain("setTimeout");
+  });
+
+  it("coalesces five consecutive ReadingFile events into one scene", () => {
+    const { engine } = openEngine();
+    for (let i = 1; i <= 5; i++) {
+      engine.ingest(reading(`read-${i}`, `src/file-${i}.ts`));
+    }
+
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "reading_file",
+        targets: [
+          "src/file-1.ts",
+          "src/file-2.ts",
+          "src/file-3.ts",
+          "src/file-4.ts",
+          "src/file-5.ts",
+        ],
+        startedAt: 0,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: ["read-1", "read-2", "read-3", "read-4", "read-5"],
+      },
+    ]);
+  });
+
+  it("does not coalesce ReadingFile followed by EditingFile", () => {
+    const { clock, engine } = openEngine();
+    engine.ingest(reading("read-1", "src/a.ts"));
+    engine.ingest(editing("edit-1"));
+
+    expect(engine.tick()[0]).toMatchObject({
+      scene: "reading_file",
+      targets: ["src/a.ts"],
+      sourceEvents: ["read-1"],
+    });
+
+    clock.advance(600);
+    expect(engine.tick()[0]).toMatchObject({
+      scene: "editing_file",
+      targets: ["src/edit.ts"],
+      sourceEvents: ["edit-1"],
+    });
+  });
+});
+
+describe("coalesceLeadingSameKindAndActor", () => {
+  it("merges consecutive same-kind events for main", () => {
+    const pending: DomainEvent[] = [
+      reading("read-1", "a.ts"),
+      reading("read-2", "b.ts"),
+      reading("read-3", "c.ts"),
+    ];
+
+    expect(coalesceLeadingSameKindAndActor(pending)).toEqual({
+      events: pending,
+      scene: "reading_file",
+      targets: ["a.ts", "b.ts", "c.ts"],
+    });
+  });
+
+  it("stops at a different kind", () => {
+    const pending: DomainEvent[] = [
+      reading("read-1", "a.ts"),
+      reading("read-2", "b.ts"),
+      editing("edit-1"),
+    ];
+
+    expect(coalesceLeadingSameKindAndActor(pending)).toEqual({
+      events: [pending[0], pending[1]],
+      scene: "reading_file",
+      targets: ["a.ts", "b.ts"],
+    });
+  });
+
+  it("returns null when the first event does not map to a scene", () => {
+    expect(
+      coalesceLeadingSameKindAndActor([
+        { id: "start", kind: "SessionStarted", at: 0 },
+        reading("read-1"),
+      ]),
+    ).toBeNull();
   });
 });
