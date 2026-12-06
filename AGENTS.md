@@ -4,13 +4,13 @@ This repository is a **pnpm monorepo** for visualizing agent activity. Work stay
 
 ## Workspaces
 
-| Workspace      | Path                           | Role                                                                            |
-| -------------- | ------------------------------ | ------------------------------------------------------------------------------- |
-| Viewer app     | `apps/viewer` (`viewer`)       | Vite + React UI shell                                                           |
-| Domain         | `@agent-viewer/domain`         | Discriminated agent events and `canTransition` (no UI, no Cursor format)        |
-| Cursor adapter | `@agent-viewer/adapter-cursor` | **Only** package that parses Cursor JSON/JSONL lines into domain events         |
-| State engine   | `@agent-viewer/state-engine`   | Scene/state logic with an **injectable** `Clock` (no wall-clock in public APIs) |
-| Renderer port  | `@agent-viewer/renderer-port`  | `Renderer` contract and scene-change types (no React/DOM/Cursor)                |
+| Workspace      | Path                           | Role                                                                                                          |
+| -------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Viewer app     | `apps/viewer` (`viewer`)       | Vite + React UI shell                                                                                         |
+| Domain         | `@agent-viewer/domain`         | Discriminated agent events and `canTransition` (no UI, no Cursor format)                                      |
+| Cursor adapter | `@agent-viewer/adapter-cursor` | **Only** package that parses Cursor JSON/JSONL lines into domain events                                       |
+| State engine   | `@agent-viewer/state-engine`   | `ingest` / `tick` queue over domain events → `SceneChange[]`; injectable `Clock`; default `minDurationMs` 600 |
+| Renderer port  | `@agent-viewer/renderer-port`  | `Scene`, `SceneChange`, `Renderer.render` — public timeline contract (no React/DOM/Cursor)                    |
 
 ## Data pipeline
 
@@ -27,8 +27,8 @@ JSONL (Cursor CLI) → @agent-viewer/adapter-cursor → @agent-viewer/domain
 ```
 
 - **Ingest:** Raw lines enter through `adapter-cursor`, which maps them to domain events. A valid line with an unmapped type becomes `ToolCall` (original type kept on `sourceType`). Invalid JSON is skipped. An injected logger can record both cases. Partial text deltas are collapsed before events are emitted.
-- **Core:** `domain` holds the event union and `canTransition`; `state-engine` applies timing and scene rules using injected time.
-- **Output:** The viewer implements `Renderer` from `renderer-port` and renders scene changes; it must not parse Cursor JSONL itself.
+- **Core:** `domain` holds the event union and `canTransition`. `state-engine` accepts events via `ingest` (order preserved), advances animation time with `tick()` using the injected `Clock`, and returns `SceneChange[]`. Options: required `clock`, optional `minDurationMs` (default **600** ms per scene). Consecutive same kind + same actor coalesce into one scene; idle gaps on an actor emit synthetic **Thinking**. **Actors:** tool/thinking/read/edit/command/tool_call events always attribute to `main`; `SubagentStarted` / `SubagentFinished` add/remove parallel lanes (`name`). Scene `status` is `active`, then `done` when superseded or session `Finished`, or `failed` on domain `Failed`.
+- **Output:** `renderer-port` defines each `Scene`: `id`, `actor`, `scene` (kind string, e.g. `reading_file`), `targets`, `startedAt`, `minDuration`, `status`, `sourceEvents` (all times in ms). `SceneChange` is a full snapshot (upsert by `id`). The viewer implements `Renderer` and must not parse Cursor JSONL itself.
 
 ## Dependency rules (hard bans)
 
@@ -47,7 +47,11 @@ Redacted `stream-json` captures live in `packages/adapter-cursor/fixtures/` (`re
 
 ## Architecture decisions
 
-Stack, package layout, viewer shell, and PR review process are documented under **`docs/adr/`** (especially ADR-0003 for package boundaries). Read accepted ADRs before changing dependencies, CI, or cross-package imports.
+Stack, package layout, viewer shell, scene contract, and PR review process are documented under **`docs/adr/`** (ADR-0003 package boundaries; **ADR-0007** scene contract and `createStateEngine` API). Read accepted ADRs before changing dependencies, CI, or cross-package imports.
+
+## State engine public API
+
+Factory: `createStateEngine({ clock, minDurationMs? })` → `{ ingest(event), tick() }`. Depends on `@agent-viewer/domain` and `@agent-viewer/renderer-port` only (never `adapter-cursor`). Tests use `createFakeClock()` from the same package. Domain kind → `scene` string mapping is implemented in `map-event-to-scene` (e.g. `ReadingFile` → `reading_file` with path in `targets`). See ADR-0007 for actor and coalesce rules.
 
 ## Local quality commands
 

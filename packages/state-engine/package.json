@@ -8,5 +8,9 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@agent-viewer/domain": "workspace:*",
+    "@agent-viewer/renderer-port": "workspace:*"
   }
 }
