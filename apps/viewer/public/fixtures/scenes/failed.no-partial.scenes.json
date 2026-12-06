@@ -1,0 +1,35 @@
+[
+  {
+    "id": "scene-1",
+    "actor": "main",
+    "scene": "tool_call",
+    "targets": ["user"],
+    "startedAt": 0,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": ["bfc5ed52-f6b7-49cb-83a4-ab07fe04b68f"]
+  },
+  {
+    "id": "scene-2",
+    "actor": "main",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 600,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": ["bfc5ed52-f6b7-49cb-83a4-ab07fe04b68f"]
+  },
+  {
+    "id": "scene-3",
+    "actor": "main",
+    "scene": "running_command",
+    "targets": ["ls -la .", "ls -la ."],
+    "startedAt": 1200,
+    "minDuration": 600,
+    "status": "failed",
+    "sourceEvents": [
+      "call-6868a0aa-a89d-4882-83a3-19afb71c12db-0\nfc_f21f0d98-2346-4eae-88bb-a6d63a7d36a7_0",
+      "call-6868a0aa-a89d-4882-83a3-19afb71c12db-0\nfc_f21f0d98-2346-4eae-88bb-a6d63a7d36a7_0"
+    ]
+  }
+]

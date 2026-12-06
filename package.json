@@ -11,6 +11,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "vitest run",
+    "build:scene-fixtures": "vitest run scripts/build-scene-fixtures.test.ts",
     "check:boundaries": "node scripts/check-package-boundaries.mjs",
     "check:fixture-redaction": "node scripts/check-fixture-redaction.mjs",
     "dev": "pnpm --filter viewer dev"
