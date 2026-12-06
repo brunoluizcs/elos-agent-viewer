@@ -1,0 +1,15 @@
+{"type":"system","subtype":"init","apiKeySource":"login","cwd":".","session_id":"71043979-9e62-409c-893a-b25801589e89","model":"default","permissionMode":"default"}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Read note.txt and quote its exact contents. Do not edit files, do not run shell commands, and do not search the web."}]},"session_id":"71043979-9e62-409c-893a-b25801589e89"}
+{"type":"thinking","subtype":"delta","text":"The","session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582682263}
+{"type":"thinking","subtype":"delta","text":" user","session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582682320}
+{"type":"thinking","subtype":"delta","text":" wants","session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582682385}
+{"type":"thinking","subtype":"delta","text":" me to read note.txt and quote its exact contents.","session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582683185}
+{"type":"thinking","subtype":"completed","session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582683211}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"I'll read `note.txt` and quote its exact contents."}]},"session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582683228}
+{"type":"tool_call","subtype":"started","call_id":"call-4545c2bc-531e-4a46-af11-df60cccfa35b-0\nfc_891e1a92-09e6-974c-9d08-e9eb4b04b780_0","tool_call":{"readToolCall":{"args":{"path":"./note.txt"}},"startedAtMs":"1796582683229"},"session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582683229}
+{"type":"tool_call","subtype":"completed","call_id":"call-4545c2bc-531e-4a46-af11-df60cccfa35b-0\nfc_891e1a92-09e6-974c-9d08-e9eb4b04b780_0","tool_call":{"readToolCall":{"args":{"path":"./note.txt"},"result":{"success":{"content":"hello fixture\n","totalLines":1,"path":"./note.txt"}}},"startedAtMs":"1796582683229","completedAtMs":"1796582683296"},"session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582683296}
+{"type":"thinking","subtype":"delta","text":"The","session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582684378}
+{"type":"thinking","subtype":"delta","text":" file contains exactly \"hello fixture\".","session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582684590}
+{"type":"thinking","subtype":"completed","session_id":"71043979-9e62-409c-893a-b25801589e89","timestamp_ms":1796582684592}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Exact contents of `note.txt`:\n\n```\nhello fixture\n```"}]},"session_id":"71043979-9e62-409c-893a-b25801589e89"}
+{"type":"result","subtype":"success","duration_ms":6217,"duration_api_ms":6217,"is_error":false,"result":"I'll read `note.txt` and quote its exact contents.Exact contents of `note.txt`:\n\n```\nhello fixture\n```","session_id":"71043979-9e62-409c-893a-b25801589e89","request_id":"9d1d1302-5cf5-4563-a7d1-a2939f05c48b","usage":{"inputTokens":34766,"outputTokens":114,"cacheReadTokens":1664,"cacheWriteTokens":0,"reasoningTokens":62}}
