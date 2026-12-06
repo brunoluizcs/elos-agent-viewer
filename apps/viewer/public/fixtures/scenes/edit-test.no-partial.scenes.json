@@ -1,0 +1,86 @@
+[
+  {
+    "id": "scene-1",
+    "actor": "main",
+    "scene": "tool_call",
+    "targets": ["user"],
+    "startedAt": 0,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": ["166dc662-af7d-457d-81e0-a71638fcb2fe"]
+  },
+  {
+    "id": "scene-2",
+    "actor": "main",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 600,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "166dc662-af7d-457d-81e0-a71638fcb2fe",
+      "166dc662-af7d-457d-81e0-a71638fcb2fe"
+    ]
+  },
+  {
+    "id": "scene-3",
+    "actor": "main",
+    "scene": "editing_file",
+    "targets": ["./hello.txt"],
+    "startedAt": 1200,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "call-c33e3c82-7c2e-43e2-bb85-0b1880e381d3-0\nfc_77f4d349-4bd7-9cd1-85f5-38d2bc54fdb8_0"
+    ]
+  },
+  {
+    "id": "scene-4",
+    "actor": "main",
+    "scene": "running_command",
+    "targets": ["node --test hello.test.mjs"],
+    "startedAt": 1800,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "call-c33e3c82-7c2e-43e2-bb85-0b1880e381d3-1\nfc_77f4d349-4bd7-9cd1-85f5-38d2bc54fdb8_1"
+    ]
+  },
+  {
+    "id": "scene-5",
+    "actor": "main",
+    "scene": "editing_file",
+    "targets": ["./hello.txt"],
+    "startedAt": 2400,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "call-c33e3c82-7c2e-43e2-bb85-0b1880e381d3-0\nfc_77f4d349-4bd7-9cd1-85f5-38d2bc54fdb8_0"
+    ]
+  },
+  {
+    "id": "scene-6",
+    "actor": "main",
+    "scene": "running_command",
+    "targets": ["node --test hello.test.mjs"],
+    "startedAt": 3000,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "call-c33e3c82-7c2e-43e2-bb85-0b1880e381d3-1\nfc_77f4d349-4bd7-9cd1-85f5-38d2bc54fdb8_1"
+    ]
+  },
+  {
+    "id": "scene-7",
+    "actor": "main",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 3600,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "166dc662-af7d-457d-81e0-a71638fcb2fe",
+      "166dc662-af7d-457d-81e0-a71638fcb2fe"
+    ]
+  }
+]

@@ -1,0 +1,73 @@
+[
+  {
+    "id": "scene-1",
+    "actor": "main",
+    "scene": "tool_call",
+    "targets": ["user"],
+    "startedAt": 0,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": ["1ec64af3-66c8-4514-8bd5-576d8ebd473c"]
+  },
+  {
+    "id": "scene-2",
+    "actor": "main",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 600,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "1ec64af3-66c8-4514-8bd5-576d8ebd473c",
+      "1ec64af3-66c8-4514-8bd5-576d8ebd473c"
+    ]
+  },
+  {
+    "id": "scene-3",
+    "actor": "main",
+    "scene": "tool_call",
+    "targets": ["search_tool", "search_tool"],
+    "startedAt": 1200,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "call-acfbbcf8-4189-4497-a340-5e7e3b322bd0-0\nfc_00ecfa1a-f824-429e-aed0-fd89f8dfcf62_0",
+      "call-acfbbcf8-4189-4497-a340-5e7e3b322bd0-0\nfc_00ecfa1a-f824-429e-aed0-fd89f8dfcf62_0"
+    ]
+  },
+  {
+    "id": "scene-4",
+    "actor": "main",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 1800,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": ["1ec64af3-66c8-4514-8bd5-576d8ebd473c"]
+  },
+  {
+    "id": "scene-5",
+    "actor": "subagent",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 1800,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "call-98b09487-fe17-4967-af6f-dbd559df0747-1\nfc_292ba370-dbf5-464e-a2b3-d89750db8c4b_0"
+    ]
+  },
+  {
+    "id": "scene-6",
+    "actor": "main",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 2400,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "1ec64af3-66c8-4514-8bd5-576d8ebd473c",
+      "1ec64af3-66c8-4514-8bd5-576d8ebd473c"
+    ]
+  }
+]

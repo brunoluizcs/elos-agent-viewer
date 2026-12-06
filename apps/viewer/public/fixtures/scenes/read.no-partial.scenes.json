@@ -1,0 +1,51 @@
+[
+  {
+    "id": "scene-1",
+    "actor": "main",
+    "scene": "tool_call",
+    "targets": ["user"],
+    "startedAt": 0,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": ["71043979-9e62-409c-893a-b25801589e89"]
+  },
+  {
+    "id": "scene-2",
+    "actor": "main",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 600,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "71043979-9e62-409c-893a-b25801589e89",
+      "71043979-9e62-409c-893a-b25801589e89"
+    ]
+  },
+  {
+    "id": "scene-3",
+    "actor": "main",
+    "scene": "reading_file",
+    "targets": ["./note.txt", "./note.txt"],
+    "startedAt": 1200,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "call-4545c2bc-531e-4a46-af11-df60cccfa35b-0\nfc_891e1a92-09e6-974c-9d08-e9eb4b04b780_0",
+      "call-4545c2bc-531e-4a46-af11-df60cccfa35b-0\nfc_891e1a92-09e6-974c-9d08-e9eb4b04b780_0"
+    ]
+  },
+  {
+    "id": "scene-4",
+    "actor": "main",
+    "scene": "thinking",
+    "targets": [],
+    "startedAt": 1800,
+    "minDuration": 600,
+    "status": "done",
+    "sourceEvents": [
+      "71043979-9e62-409c-893a-b25801589e89",
+      "71043979-9e62-409c-893a-b25801589e89"
+    ]
+  }
+]
