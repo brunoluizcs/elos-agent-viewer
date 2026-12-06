@@ -12,6 +12,7 @@
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "vitest run",
     "check:boundaries": "node scripts/check-package-boundaries.mjs",
+    "check:fixture-redaction": "node scripts/check-fixture-redaction.mjs",
     "dev": "pnpm --filter viewer dev"
   },
   "devDependencies": {
