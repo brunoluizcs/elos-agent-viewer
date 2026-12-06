@@ -10,6 +10,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import failedScenes from "../public/fixtures/scenes/failed.no-partial.scenes.json";
+import subagentScenes from "../public/fixtures/scenes/subagent.no-partial.scenes.json";
+
 import { App } from "./App";
 import type { ScrollMetrics } from "./timeline/use-follow-scroll";
 import { useFollowScroll } from "./timeline/use-follow-scroll";
@@ -171,6 +174,49 @@ describe("App", () => {
     expect(screen.queryByText("wide.ts")).toBeNull();
     expect(scroller.scrollLeft).toBe(800);
     expect(followingFlag()).toBe("true");
+  });
+
+  it("shows a subagent lane when the subagent committed fixture loads", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes("subagent.no-partial")
+          ? subagentScenes
+          : [];
+        return { ok: true, json: async () => body };
+      }),
+    );
+
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Scene fixture"), {
+      target: { value: "subagent.no-partial" },
+    });
+
+    expect(await screen.findByRole("region", { name: "main" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "subagent" })).toBeTruthy();
+  });
+
+  it("applies failure styling when the failed committed fixture loads", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes("failed.no-partial") ? failedScenes : [];
+        return { ok: true, json: async () => body };
+      }),
+    );
+
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Scene fixture"), {
+      target: { value: "failed.no-partial" },
+    });
+
+    await screen.findByRole("region", { name: "main" });
+    const failedBlock = document.querySelector(
+      "[data-scene-id='scene-3'].scene-command-failure",
+    );
+    expect(failedBlock).toBeTruthy();
   });
 });
 
