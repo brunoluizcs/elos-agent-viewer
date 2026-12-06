@@ -5,6 +5,13 @@ import { fileURLToPath } from "node:url";
 import type { DomainEvent } from "@agent-viewer/domain";
 import { describe, expect, it } from "vitest";
 
+import {
+  addActor,
+  createActorRoster,
+  removeActor,
+  rosterHas,
+  shouldSynthesizeThinking,
+} from "./actors.js";
 import { coalesceLeadingSameKindAndActor } from "./coalesce.js";
 import { createFakeClock, createStateEngine } from "./index.js";
 import { mapDomainKindToScene } from "./map-event-to-scene.js";
@@ -96,7 +103,13 @@ describe("@agent-viewer/state-engine", () => {
     expect(engine.tick()).toEqual([]);
 
     clock.advance(1);
-    expect(engine.tick()[0]).toMatchObject({
+    const next = engine.tick();
+    expect(next[0]).toMatchObject({
+      id: "scene-1",
+      scene: "thinking",
+      status: "done",
+    });
+    expect(next[1]).toMatchObject({
       scene: "reading_file",
       minDuration: 100,
       startedAt: 100,
@@ -130,6 +143,16 @@ describe("@agent-viewer/state-engine", () => {
 
     clock.advance(1);
     expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "thinking",
+        targets: [],
+        startedAt: 0,
+        minDuration: 600,
+        status: "done",
+        sourceEvents: ["think-1"],
+      },
       {
         id: "scene-2",
         actor: "main",
@@ -325,11 +348,346 @@ describe("@agent-viewer/state-engine", () => {
     });
 
     clock.advance(600);
-    expect(engine.tick()[0]).toMatchObject({
+    const next = engine.tick();
+    expect(next[0]).toMatchObject({
+      scene: "reading_file",
+      status: "done",
+      sourceEvents: ["read-1"],
+    });
+    expect(next[1]).toMatchObject({
       scene: "editing_file",
       targets: ["src/edit.ts"],
       sourceEvents: ["edit-1"],
     });
+  });
+
+  it("opens a thinking lane when a subagent starts", () => {
+    const { engine } = openEngine();
+    engine.ingest({
+      id: "sub-start",
+      kind: "SubagentStarted",
+      at: 1,
+      name: "worker-a",
+    });
+
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "worker-a",
+        scene: "thinking",
+        targets: [],
+        startedAt: 0,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: ["sub-start"],
+      },
+    ]);
+  });
+
+  it("keeps main and a subagent active in parallel", () => {
+    const { clock, engine } = openEngine();
+    engine.ingest(thinking("think-1"));
+    engine.ingest({
+      id: "sub-start",
+      kind: "SubagentStarted",
+      at: 2,
+      name: "worker-a",
+    });
+    engine.ingest(reading("read-1", "src/a.ts"));
+
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "thinking",
+        targets: [],
+        startedAt: 0,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: ["think-1"],
+      },
+      {
+        id: "scene-2",
+        actor: "worker-a",
+        scene: "thinking",
+        targets: [],
+        startedAt: 0,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: ["sub-start"],
+      },
+    ]);
+
+    clock.advance(600);
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "thinking",
+        targets: [],
+        startedAt: 0,
+        minDuration: 600,
+        status: "done",
+        sourceEvents: ["think-1"],
+      },
+      {
+        id: "scene-3",
+        actor: "main",
+        scene: "reading_file",
+        targets: ["src/a.ts"],
+        startedAt: 600,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: ["read-1"],
+      },
+    ]);
+  });
+
+  it("does not open another scene when the subagent is already live", () => {
+    const { engine } = openEngine();
+    engine.ingest({
+      id: "sub-start",
+      kind: "SubagentStarted",
+      at: 1,
+      name: "worker-a",
+    });
+    engine.ingest({
+      id: "sub-start-again",
+      kind: "SubagentStarted",
+      at: 2,
+      name: "worker-a",
+    });
+
+    const changes = engine.tick();
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({
+      actor: "worker-a",
+      sourceEvents: ["sub-start"],
+    });
+  });
+
+  it("removes a subagent so later ticks do not open that lane", () => {
+    const { engine } = openEngine();
+    engine.ingest({
+      id: "sub-start",
+      kind: "SubagentStarted",
+      at: 1,
+      name: "worker-a",
+    });
+    engine.tick();
+
+    engine.ingest({
+      id: "sub-end",
+      kind: "SubagentFinished",
+      at: 2,
+      name: "worker-a",
+    });
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "worker-a",
+        scene: "thinking",
+        targets: [],
+        startedAt: 0,
+        minDuration: 600,
+        status: "done",
+        sourceEvents: ["sub-start"],
+      },
+    ]);
+
+    engine.ingest(reading("read-1"));
+    engine.ingest({
+      id: "sub-end-again",
+      kind: "SubagentFinished",
+      at: 3,
+      name: "worker-a",
+    });
+    const later = engine.tick();
+    expect(later.some((change) => change.actor === "worker-a")).toBe(false);
+    expect(later[0]).toMatchObject({
+      actor: "main",
+      scene: "reading_file",
+      status: "active",
+    });
+  });
+
+  it("fills a gap after ReadingFile with Thinking for main", () => {
+    const { clock, engine } = openEngine();
+    engine.ingest(reading("read-1", "src/a.ts"));
+    expect(engine.tick()[0]).toMatchObject({
+      id: "scene-1",
+      scene: "reading_file",
+      status: "active",
+    });
+
+    clock.advance(600);
+    engine.ingest({
+      id: "sub-start",
+      kind: "SubagentStarted",
+      at: 9,
+      name: "worker-a",
+    });
+
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-2",
+        actor: "worker-a",
+        scene: "thinking",
+        targets: [],
+        startedAt: 600,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: ["sub-start"],
+      },
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "reading_file",
+        targets: ["src/a.ts"],
+        startedAt: 0,
+        minDuration: 600,
+        status: "done",
+        sourceEvents: ["read-1"],
+      },
+      {
+        id: "scene-3",
+        actor: "main",
+        scene: "thinking",
+        targets: [],
+        startedAt: 600,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: [],
+      },
+    ]);
+  });
+
+  it("ends a running command as done when the next scene starts", () => {
+    const { clock, engine } = openEngine();
+    engine.ingest(running("cmd-1"));
+    engine.ingest(thinking("think-2"));
+
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "running_command",
+        targets: ["pnpm test"],
+        startedAt: 0,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: ["cmd-1"],
+      },
+    ]);
+
+    clock.advance(600);
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "running_command",
+        targets: ["pnpm test"],
+        startedAt: 0,
+        minDuration: 600,
+        status: "done",
+        sourceEvents: ["cmd-1"],
+      },
+      {
+        id: "scene-2",
+        actor: "main",
+        scene: "thinking",
+        targets: [],
+        startedAt: 600,
+        minDuration: 600,
+        status: "active",
+        sourceEvents: ["think-2"],
+      },
+    ]);
+  });
+
+  it("fails the active scene when the session fails", () => {
+    const { clock, engine } = openEngine();
+    engine.ingest(running("cmd-1"));
+    engine.ingest({
+      id: "sub-start",
+      kind: "SubagentStarted",
+      at: 2,
+      name: "worker-a",
+    });
+    engine.tick();
+
+    engine.ingest({ id: "fail", kind: "Failed", at: 4, reason: "boom" });
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "running_command",
+        targets: ["pnpm test"],
+        startedAt: 0,
+        minDuration: 600,
+        status: "failed",
+        sourceEvents: ["cmd-1"],
+      },
+      {
+        id: "scene-2",
+        actor: "worker-a",
+        scene: "thinking",
+        targets: [],
+        startedAt: 0,
+        minDuration: 600,
+        status: "failed",
+        sourceEvents: ["sub-start"],
+      },
+    ]);
+
+    clock.advance(10_000);
+    engine.ingest(thinking("think-after"));
+    expect(engine.tick()).toEqual([]);
+  });
+
+  it("completes open scenes when the session finishes", () => {
+    const { engine } = openEngine();
+    engine.ingest(running("cmd-1"));
+    engine.ingest({
+      id: "sub-start",
+      kind: "SubagentStarted",
+      at: 2,
+      name: "worker-a",
+    });
+    engine.tick();
+
+    engine.ingest({ id: "fin", kind: "Finished", at: 3 });
+    expect(engine.tick()).toEqual([
+      {
+        id: "scene-1",
+        actor: "main",
+        scene: "running_command",
+        targets: ["pnpm test"],
+        startedAt: 0,
+        minDuration: 600,
+        status: "done",
+        sourceEvents: ["cmd-1"],
+      },
+      {
+        id: "scene-2",
+        actor: "worker-a",
+        scene: "thinking",
+        targets: [],
+        startedAt: 0,
+        minDuration: 600,
+        status: "done",
+        sourceEvents: ["sub-start"],
+      },
+    ]);
+
+    engine.ingest(thinking("think-after"));
+    engine.ingest({
+      id: "sub-after",
+      kind: "SubagentStarted",
+      at: 5,
+      name: "worker-b",
+    });
+    expect(engine.tick()).toEqual([]);
   });
 });
 
@@ -369,5 +727,63 @@ describe("coalesceLeadingSameKindAndActor", () => {
         reading("read-1"),
       ]),
     ).toBeNull();
+  });
+});
+
+describe("actor roster", () => {
+  it("keeps main and adds then removes a subagent", () => {
+    let roster = createActorRoster();
+    expect(roster.order).toEqual(["main"]);
+
+    roster = addActor(roster, "worker-a");
+    expect(roster.order).toEqual(["main", "worker-a"]);
+
+    roster = addActor(roster, "worker-a");
+    roster = addActor(roster, "main");
+    expect(roster.order).toEqual(["main", "worker-a"]);
+
+    roster = removeActor(roster, "worker-a");
+    expect(rosterHas(roster, "worker-a")).toBe(false);
+
+    roster = removeActor(roster, "main");
+    expect(roster.order).toEqual(["main"]);
+  });
+
+  it("synthesizes thinking only for a finished tool with nothing queued", () => {
+    expect(
+      shouldSynthesizeThinking({
+        activeScene: "reading_file",
+        minDurationElapsed: true,
+        replacementQueued: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldSynthesizeThinking({
+        activeScene: "thinking",
+        minDurationElapsed: true,
+        replacementQueued: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldSynthesizeThinking({
+        activeScene: "running_command",
+        minDurationElapsed: true,
+        replacementQueued: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldSynthesizeThinking({
+        activeScene: "running_command",
+        minDurationElapsed: false,
+        replacementQueued: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldSynthesizeThinking({
+        activeScene: null,
+        minDurationElapsed: true,
+        replacementQueued: false,
+      }),
+    ).toBe(false);
   });
 });
