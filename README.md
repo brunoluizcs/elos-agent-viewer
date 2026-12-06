@@ -31,12 +31,12 @@ pnpm test
 
 ## Quality checks
 
-| Command | What it does |
-| --- | --- |
-| `pnpm lint` | ESLint across apps and packages |
-| `pnpm format:check` | Prettier check (no writes) |
-| `pnpm typecheck` | `tsc --noEmit` in each workspace that defines a `typecheck` script |
-| `pnpm check:boundaries` | Package import rules (`scripts/check-package-boundaries.mjs`) |
+| Command                 | What it does                                                       |
+| ----------------------- | ------------------------------------------------------------------ |
+| `pnpm lint`             | ESLint across apps and packages                                    |
+| `pnpm format:check`     | Prettier check (no writes)                                         |
+| `pnpm typecheck`        | `tsc --noEmit` in each workspace that defines a `typecheck` script |
+| `pnpm check:boundaries` | Package import rules (`scripts/check-package-boundaries.mjs`)      |
 
 Run the usual local gate before opening a PR:
 

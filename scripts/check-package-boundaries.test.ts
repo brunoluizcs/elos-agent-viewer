@@ -92,10 +92,9 @@ describe("check-package-boundaries", () => {
     expect(adapterOnly.ok).toBe(true);
 
     expect(
-      matchForbiddenSpecifier(
+      matchForbiddenSpecifier("@agent-viewer/adapter-cursor", [
         "@agent-viewer/adapter-cursor",
-        ["@agent-viewer/adapter-cursor"],
-      ),
+      ]),
     ).toBe("@agent-viewer/adapter-cursor");
   });
 });

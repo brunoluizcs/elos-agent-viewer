@@ -4,13 +4,13 @@ This repository is a **pnpm monorepo** for visualizing agent activity. Work stay
 
 ## Workspaces
 
-| Workspace | Path | Role |
-| --- | --- | --- |
-| Viewer app | `apps/viewer` (`viewer`) | Vite + React UI shell |
-| Domain | `@agent-viewer/domain` | Domain events and types (no UI, no Cursor format) |
-| Cursor adapter | `@agent-viewer/adapter-cursor` | **Only** package that parses Cursor JSON/JSONL lines into domain events |
-| State engine | `@agent-viewer/state-engine` | Scene/state logic with an **injectable** `Clock` (no wall-clock in public APIs) |
-| Renderer port | `@agent-viewer/renderer-port` | `Renderer` contract and scene-change types (no React/DOM/Cursor) |
+| Workspace      | Path                           | Role                                                                            |
+| -------------- | ------------------------------ | ------------------------------------------------------------------------------- |
+| Viewer app     | `apps/viewer` (`viewer`)       | Vite + React UI shell                                                           |
+| Domain         | `@agent-viewer/domain`         | Domain events and types (no UI, no Cursor format)                               |
+| Cursor adapter | `@agent-viewer/adapter-cursor` | **Only** package that parses Cursor JSON/JSONL lines into domain events         |
+| State engine   | `@agent-viewer/state-engine`   | Scene/state logic with an **injectable** `Clock` (no wall-clock in public APIs) |
+| Renderer port  | `@agent-viewer/renderer-port`  | `Renderer` contract and scene-change types (no React/DOM/Cursor)                |
 
 ## Data pipeline
 

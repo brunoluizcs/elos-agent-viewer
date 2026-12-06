@@ -26,10 +26,7 @@ export function forbiddenImportsForPath(relativePath) {
   let matchedForbidden = null;
 
   for (const [prefix, forbidden] of Object.entries(FORBIDDEN_BY_PREFIX)) {
-    if (
-      normalized === prefix ||
-      normalized.startsWith(`${prefix}/`)
-    ) {
+    if (normalized === prefix || normalized.startsWith(`${prefix}/`)) {
       if (!matchedPrefix || prefix.length > matchedPrefix.length) {
         matchedPrefix = prefix;
         matchedForbidden = forbidden;
@@ -88,8 +85,7 @@ export function findViolationsInFile(
   content,
   forbiddenOverride = null,
 ) {
-  const forbidden =
-    forbiddenOverride ?? forbiddenImportsForPath(relativePath);
+  const forbidden = forbiddenOverride ?? forbiddenImportsForPath(relativePath);
   if (!forbidden || forbidden.length === 0) {
     return [];
   }
