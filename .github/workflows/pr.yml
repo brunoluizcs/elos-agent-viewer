@@ -1,0 +1,89 @@
+name: PR
+
+on:
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        run: pnpm lint
+
+      - name: Format check
+        id: format_check
+        continue-on-error: true
+        run: pnpm format:check
+
+      - name: Typecheck
+        id: typecheck
+        continue-on-error: true
+        run: pnpm typecheck
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        run: pnpm test
+
+      - name: Package boundaries
+        id: check_boundaries
+        continue-on-error: true
+        run: pnpm check:boundaries
+
+      - name: Write quality summary
+        if: always()
+        run: |
+          mkdir -p quality-summary
+          {
+            echo "# Quality job summary"
+            echo ""
+            echo "| Check | Outcome |"
+            echo "| --- | --- |"
+            echo "| lint | ${{ steps.lint.outcome }} |"
+            echo "| format:check | ${{ steps.format_check.outcome }} |"
+            echo "| typecheck | ${{ steps.typecheck.outcome }} |"
+            echo "| test | ${{ steps.test.outcome }} |"
+            echo "| check:boundaries | ${{ steps.check_boundaries.outcome }} |"
+          } > quality-summary/summary.md
+
+      - name: Upload quality summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-summary
+          path: quality-summary/
+
+      - name: Fail if any quality check failed
+        if: always()
+        run: |
+          failed=0
+          for outcome in \
+            "${{ steps.lint.outcome }}" \
+            "${{ steps.format_check.outcome }}" \
+            "${{ steps.typecheck.outcome }}" \
+            "${{ steps.test.outcome }}" \
+            "${{ steps.check_boundaries.outcome }}"; do
+            if [ "$outcome" != "success" ]; then
+              failed=1
+            fi
+          done
+          exit "$failed"
