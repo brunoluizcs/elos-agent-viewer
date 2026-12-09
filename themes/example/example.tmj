@@ -1,0 +1,219 @@
+{
+  "compressionlevel": -1,
+  "height": 8,
+  "infinite": false,
+  "layers": [
+    {
+      "data": [
+        1, 1, 1, 1, 1, 1, 1, 1,
+        1, 0, 0, 0, 0, 0, 0, 1,
+        1, 0, 0, 0, 0, 0, 0, 1,
+        1, 0, 0, 0, 0, 0, 0, 1,
+        1, 0, 0, 0, 0, 0, 0, 1,
+        1, 0, 0, 0, 0, 0, 0, 1,
+        1, 0, 0, 0, 0, 0, 0, 1,
+        1, 1, 1, 1, 1, 1, 1, 1
+      ],
+      "height": 8,
+      "id": 1,
+      "name": "collision",
+      "opacity": 1,
+      "type": "tilelayer",
+      "visible": true,
+      "width": 8,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 2,
+      "name": "stations",
+      "objects": [
+        {
+          "height": 0,
+          "id": 1,
+          "name": "read",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "height": 0,
+          "id": 2,
+          "name": "read_2",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 32,
+          "y": 16
+        },
+        {
+          "height": 0,
+          "id": 3,
+          "name": "edit",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 48,
+          "y": 16
+        },
+        {
+          "height": 0,
+          "id": 4,
+          "name": "edit_2",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 64,
+          "y": 16
+        },
+        {
+          "height": 0,
+          "id": 5,
+          "name": "command",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 80,
+          "y": 16
+        },
+        {
+          "height": 0,
+          "id": 6,
+          "name": "command_2",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 96,
+          "y": 16
+        },
+        {
+          "height": 0,
+          "id": 7,
+          "name": "think",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 16,
+          "y": 32
+        },
+        {
+          "height": 0,
+          "id": 8,
+          "name": "think_2",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 32,
+          "y": 32
+        },
+        {
+          "height": 0,
+          "id": 9,
+          "name": "web",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 48,
+          "y": 32
+        },
+        {
+          "height": 0,
+          "id": 10,
+          "name": "web_2",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 64,
+          "y": 32
+        },
+        {
+          "height": 0,
+          "id": 11,
+          "name": "spawn",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 80,
+          "y": 32
+        },
+        {
+          "height": 0,
+          "id": 12,
+          "name": "spawn_2",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 96,
+          "y": 32
+        },
+        {
+          "height": 0,
+          "id": 13,
+          "name": "exit",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 16,
+          "y": 48
+        },
+        {
+          "height": 0,
+          "id": 14,
+          "name": "exit_2",
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "x": 32,
+          "y": 48
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "nextlayerid": 3,
+  "nextobjectid": 15,
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "tiledversion": "1.10.2",
+  "tileheight": 16,
+  "tilesets": [
+    {
+      "columns": 8,
+      "firstgid": 1,
+      "image": "tiles.png",
+      "imageheight": 128,
+      "imagewidth": 128,
+      "margin": 0,
+      "name": "example",
+      "spacing": 0,
+      "tilecount": 64,
+      "tileheight": 16,
+      "tilewidth": 16
+    }
+  ],
+  "tilewidth": 16,
+  "type": "map",
+  "version": "1.10",
+  "width": 8
+}
