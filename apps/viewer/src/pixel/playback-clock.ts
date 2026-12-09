@@ -27,7 +27,8 @@ function scenesByActor(scenes: readonly Scene[]): Map<string, Scene[]> {
 
 /**
  * Returns the `Scene` snapshots that should be visible at `timeMs` for fixture playback.
- * Does not use the wall clock.
+ * A scene is active until its terminal, then keeps its stored status until the next
+ * same-actor scene reaches its own terminal. Does not use the wall clock.
  */
 export function snapshotsAt(scenes: readonly Scene[], timeMs: number): Scene[] {
   const byActor = scenesByActor(scenes);
@@ -35,35 +36,28 @@ export function snapshotsAt(scenes: readonly Scene[], timeMs: number): Scene[] {
 
   for (const ordered of byActor.values()) {
     for (let i = 0; i < ordered.length; i += 1) {
-      const scene = ordered[i]!;
-      const nextStart = ordered[i + 1]?.startedAt;
-      const terminal = terminalAt(scene, nextStart);
+      const scene = ordered[i];
+      if (scene === undefined) {
+        continue;
+      }
+      const next = ordered[i + 1];
+      const afterNext = ordered[i + 2];
+      const terminal = terminalAt(scene, next?.startedAt);
+      const nextTerminal =
+        next === undefined
+          ? Number.POSITIVE_INFINITY
+          : terminalAt(next, afterNext?.startedAt);
 
       if (timeMs < scene.startedAt) {
         continue;
       }
 
-      if (timeMs === scene.startedAt) {
+      if (timeMs < terminal) {
         result.push({ ...scene, status: "active" });
         continue;
       }
 
-      if (timeMs === terminal && terminal > scene.startedAt) {
-        result.push({ ...scene, status: scene.status });
-        continue;
-      }
-
-      if (timeMs > scene.startedAt && timeMs < terminal) {
-        result.push({ ...scene, status: "active" });
-        continue;
-      }
-
-      if (nextStart !== undefined && timeMs > terminal && timeMs < nextStart) {
-        result.push({ ...scene, status: scene.status });
-        continue;
-      }
-
-      if (nextStart === undefined && timeMs >= terminal) {
+      if (timeMs < nextTerminal) {
         result.push({ ...scene, status: scene.status });
       }
     }

@@ -57,4 +57,53 @@ describe("snapshotsAt", () => {
     expect(snapshots).toHaveLength(1);
     expect(snapshots[0]).toMatchObject({ id: "scene-fail", status: "failed" });
   });
+
+  it("REQ-29: at 600.1 the scene at 0 is done and the scene at 600 is active", () => {
+    const snapshots = snapshotsAt(twoSceneTimeline, 600.1);
+    expect(snapshots).toHaveLength(2);
+    expect(snapshots.find((s) => s.id === "scene-1")).toMatchObject({
+      id: "scene-1",
+      status: "done",
+    });
+    expect(snapshots.find((s) => s.id === "scene-2")).toMatchObject({
+      id: "scene-2",
+      status: "active",
+    });
+  });
+
+  it("REQ-29: a stored failed scene at 0 stays failed at 600.1 while the next scene is active", () => {
+    const failedThenNext: Scene[] = [
+      scene({ id: "scene-fail", startedAt: 0, status: "failed" }),
+      scene({ id: "scene-next", startedAt: 600 }),
+    ];
+    const snapshots = snapshotsAt(failedThenNext, 600.1);
+    expect(snapshots).toHaveLength(2);
+    expect(snapshots.find((s) => s.id === "scene-fail")).toMatchObject({
+      id: "scene-fail",
+      status: "failed",
+    });
+    expect(snapshots.find((s) => s.id === "scene-next")).toMatchObject({
+      id: "scene-next",
+      status: "active",
+    });
+  });
+
+  it("REQ-29: at 1200.1 the scene at 0 is absent, the scene at 600 keeps its stored status, and the scene at 1200 is active", () => {
+    const threeSceneTimeline: Scene[] = [
+      scene({ id: "scene-0", startedAt: 0, status: "done" }),
+      scene({ id: "scene-600", startedAt: 600, status: "failed" }),
+      scene({ id: "scene-1200", startedAt: 1200, status: "done" }),
+    ];
+    const snapshots = snapshotsAt(threeSceneTimeline, 1200.1);
+    expect(snapshots).toHaveLength(2);
+    expect(snapshots.find((s) => s.id === "scene-0")).toBeUndefined();
+    expect(snapshots.find((s) => s.id === "scene-600")).toMatchObject({
+      id: "scene-600",
+      status: "failed",
+    });
+    expect(snapshots.find((s) => s.id === "scene-1200")).toMatchObject({
+      id: "scene-1200",
+      status: "active",
+    });
+  });
 });
