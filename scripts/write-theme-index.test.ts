@@ -68,21 +68,21 @@ function writeThemeJson(
 }
 
 function runCli(root: string): { status: number | null } {
-  const result = spawnSync(
-    process.execPath,
-    [scriptPath, "--root", root],
-    {
-      cwd: repoRoot,
-      encoding: "utf8",
-    },
-  );
+  const result = spawnSync(process.execPath, [scriptPath, "--root", root], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
   return { status: result.status };
 }
 
 describe("writeThemeIndex", () => {
   it("lists built-in themes and reports a missing local folder as an empty list (REQ-20)", () => {
     withTempRoot((root) => {
-      writeThemeJson(path.join(root, "themes", "escritorio"), "escritorio", "map");
+      writeThemeJson(
+        path.join(root, "themes", "escritorio"),
+        "escritorio",
+        "map",
+      );
 
       const result = writeThemeIndex(root);
 
@@ -94,9 +94,9 @@ describe("writeThemeIndex", () => {
 
       const onDisk = readThemeIndex(result.builtinPath);
       expect(onDisk.maps).toContain("escritorio");
-      expect(fs.existsSync(path.join(root, "themes", "local", "index.json"))).toBe(
-        false,
-      );
+      expect(
+        fs.existsSync(path.join(root, "themes", "local", "index.json")),
+      ).toBe(false);
 
       expect(runCli(root).status).toBe(0);
     });
@@ -104,7 +104,11 @@ describe("writeThemeIndex", () => {
 
   it("writes the local index when themes/local exists (REQ-20)", () => {
     withTempRoot((root) => {
-      writeThemeJson(path.join(root, "themes", "escritorio"), "escritorio", "map");
+      writeThemeJson(
+        path.join(root, "themes", "escritorio"),
+        "escritorio",
+        "map",
+      );
       writeThemeJson(
         path.join(root, "themes", "local", "my-map"),
         "my-map",
@@ -129,7 +133,11 @@ describe("writeThemeIndex", () => {
 
   it("ignores themes/local when scanning the built-in index", () => {
     withTempRoot((root) => {
-      writeThemeJson(path.join(root, "themes", "escritorio"), "escritorio", "map");
+      writeThemeJson(
+        path.join(root, "themes", "escritorio"),
+        "escritorio",
+        "map",
+      );
       writeThemeJson(
         path.join(root, "themes", "local", "local-only"),
         "local-only",
@@ -147,7 +155,10 @@ describe("writeThemeIndex", () => {
 
 describe("REQ-21 themes/local gitignore", () => {
   it("ignores themes/local/ in the repository .gitignore", () => {
-    const gitignore = fs.readFileSync(path.join(repoRoot, ".gitignore"), "utf8");
+    const gitignore = fs.readFileSync(
+      path.join(repoRoot, ".gitignore"),
+      "utf8",
+    );
     expect(gitignore).toMatch(/(^|\n)themes\/local\//);
   });
 });

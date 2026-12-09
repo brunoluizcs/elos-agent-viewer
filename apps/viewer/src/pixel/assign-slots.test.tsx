@@ -76,12 +76,7 @@ describe("assignSlots (REQ-8, NFR-2)", () => {
     ]);
 
     const fourth = assignSlots(
-      [
-        actor("think"),
-        actor("think"),
-        actor("think"),
-        actor("think"),
-      ],
+      [actor("think"), actor("think"), actor("think"), actor("think")],
       pointNames,
       DEFAULT_OFFSET,
     )[3];

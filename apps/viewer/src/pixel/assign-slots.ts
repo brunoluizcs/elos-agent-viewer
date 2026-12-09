@@ -43,7 +43,10 @@ export function stationPointsFor(
   return matches.map((m) => m.name);
 }
 
-function hasStationPoints(station: string, pointNames: readonly string[]): boolean {
+function hasStationPoints(
+  station: string,
+  pointNames: readonly string[],
+): boolean {
   return stationPointsFor(station, pointNames).length > 0;
 }
 
@@ -60,7 +63,10 @@ export function resolveStation(
   return { station: null };
 }
 
-function scaleOffset(steps: number, overflowOffset: OverflowOffset): OverflowOffset {
+function scaleOffset(
+  steps: number,
+  overflowOffset: OverflowOffset,
+): OverflowOffset {
   return {
     x: steps * overflowOffset.x,
     y: steps * overflowOffset.y,

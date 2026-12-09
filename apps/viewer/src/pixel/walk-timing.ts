@@ -7,8 +7,7 @@ export type TimeWalkInput = {
 };
 
 export type WalkTimingResult =
-  | { kind: "snap" }
-  | { kind: "walk"; durationMs: number };
+  { kind: "snap" } | { kind: "walk"; durationMs: number };
 
 export function timeWalk({
   tileCount,

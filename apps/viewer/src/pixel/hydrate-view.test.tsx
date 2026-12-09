@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import { hydrateScenes } from "./hydrate-view";
 
-function scene(partial: Partial<Scene> & Pick<Scene, "id" | "startedAt">): Scene {
+function scene(
+  partial: Partial<Scene> & Pick<Scene, "id" | "startedAt">,
+): Scene {
   return {
     actor: "main",
     scene: "thinking",

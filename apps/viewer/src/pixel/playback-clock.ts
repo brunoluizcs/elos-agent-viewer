@@ -1,6 +1,9 @@
 import type { Scene } from "@agent-viewer/renderer-port";
 
-function terminalAt(scene: Scene, nextSameActorStartedAt: number | undefined): number {
+function terminalAt(
+  scene: Scene,
+  nextSameActorStartedAt: number | undefined,
+): number {
   const byDuration = scene.startedAt + scene.minDuration;
   if (nextSameActorStartedAt === undefined) {
     return byDuration;
