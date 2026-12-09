@@ -6,6 +6,8 @@ import react from "@vitejs/plugin-react";
 import type { Connect, Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
+import { isThemePath } from "./src/theme-request";
+
 const viewerRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(viewerRoot, "../..");
 const themesRoot = path.resolve(repoRoot, "themes");
@@ -64,7 +66,7 @@ export function resolveThemeFile(
 function themesPlugin(): Plugin {
   const serve: Connect.NextHandleFunction = (req, res, next) => {
     const pathname = requestPathname(req.url);
-    if (pathname === null || !pathname.startsWith("/themes")) {
+    if (pathname === null || !isThemePath(pathname)) {
       next();
       return;
     }
