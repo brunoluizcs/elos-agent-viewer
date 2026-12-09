@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "theme.schema.json",
+  "title": "Theme",
+  "description": "A map or character theme. Invalid documents fall back to map escritorio and character ninja.",
+  "oneOf": [{ "$ref": "#/$defs/map" }, { "$ref": "#/$defs/character" }],
+  "$defs": {
+    "map": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Tiled map theme. icons is optional and overrides the default atlas per key.",
+      "required": [
+        "id",
+        "type",
+        "tileSize",
+        "scale",
+        "walkSpeed",
+        "overflowOffset",
+        "collisionLayer",
+        "objectLayer",
+        "tiledFile"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^/\\\\]+$"
+        },
+        "type": { "const": "map" },
+        "tileSize": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Tile edge length in pixels."
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Maximum integer camera scale for this map."
+        },
+        "walkSpeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 4,
+          "description": "Tiles per second."
+        },
+        "overflowOffset": {
+          "type": "object",
+          "additionalProperties": false,
+          "default": { "x": 1, "y": 0 },
+          "description": "Extra tile offset applied for each overflow step.",
+          "required": ["x", "y"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" }
+          }
+        },
+        "collisionLayer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "objectLayer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tiledFile": {
+          "type": "string",
+          "minLength": 5,
+          "pattern": "^[^/\\\\]+\\.tmj$",
+          "description": "Tiled map file name in this theme folder."
+        },
+        "icons": {
+          "type": "object",
+          "description": "Optional scene-key to icon-id overrides.",
+          "propertyNames": { "type": "string", "minLength": 1 },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "character": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Character theme. tileSize is not part of this document.",
+      "required": [
+        "id",
+        "type",
+        "frameWidth",
+        "frameHeight",
+        "animations",
+        "variants"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^/\\\\]+$"
+        },
+        "type": { "const": "character" },
+        "frameWidth": { "type": "integer", "minimum": 1 },
+        "frameHeight": { "type": "integer", "minimum": 1 },
+        "animations": {
+          "type": "object",
+          "description": "idle and walk are required. Other scene names are optional and use the same four directions.",
+          "required": ["idle", "walk"],
+          "properties": {
+            "idle": { "$ref": "#/$defs/directionMap" },
+            "walk": { "$ref": "#/$defs/directionMap" }
+          },
+          "additionalProperties": { "$ref": "#/$defs/directionMap" }
+        },
+        "variants": {
+          "type": "array",
+          "description": "Ordered variant ids.",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "directionMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Zero-based sprite-sheet row for each facing.",
+      "required": ["up", "down", "left", "right"],
+      "properties": {
+        "up": { "type": "integer", "minimum": 0 },
+        "down": { "type": "integer", "minimum": 0 },
+        "left": { "type": "integer", "minimum": 0 },
+        "right": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
