@@ -190,21 +190,29 @@ function scriptedPathfinder(): Pathfinder {
   };
 }
 
-const stationTiles = {
-  read: { x: 3, y: 1 },
-  edit: { x: 4, y: 1 },
-  command: { x: 5, y: 1 },
-  think: { x: 4, y: 0 },
-  web: { x: 5, y: 0 },
-  spawn: { x: 0, y: 0 },
-  exit: { x: 8, y: 0 },
-} as const;
+const STATION_POINTS: readonly NamedPoint[] = [
+  { name: "read", tile: { x: 3, y: 1 } },
+  { name: "edit", tile: { x: 4, y: 1 } },
+  { name: "command", tile: { x: 5, y: 1 } },
+  { name: "think", tile: { x: 4, y: 0 } },
+  { name: "web", tile: { x: 5, y: 0 } },
+  { name: "spawn", tile: { x: 0, y: 0 } },
+  { name: "exit", tile: { x: 8, y: 0 } },
+];
 
 function stationPoints(): NamedPoint[] {
-  return Object.entries(stationTiles).map(([name, tile]) => ({
-    name,
-    tile: copyTile(tile),
+  return STATION_POINTS.map((point) => ({
+    name: point.name,
+    tile: copyTile(point.tile),
   }));
+}
+
+function stationTile(name: string): TilePoint {
+  const found = STATION_POINTS.find((point) => point.name === name);
+  if (found === undefined) {
+    throw new Error(`Missing station ${name}`);
+  }
+  return copyTile(found.tile);
 }
 
 function endTile(path: readonly TilePoint[]): TilePoint | undefined {
@@ -235,7 +243,9 @@ describe("createPixelRenderer", () => {
 
     renderer.render(active);
 
-    expect(endTile(recording.moves[0]?.path ?? [])).toEqual(stationTiles.read);
+    expect(endTile(recording.moves[0]?.path ?? [])).toEqual(
+      stationTile("read"),
+    );
     expect(recording.icons[0]).toEqual({ actorId: "main", iconId: "read" });
     expect(recording.labels[0]).toEqual({
       actorId: "main",
@@ -258,13 +268,13 @@ describe("createPixelRenderer", () => {
       effect: "hop",
     });
     expect(recording.moves).toHaveLength(movesAfterActive);
-    expect(recording.places.at(-1)?.tile).toEqual(stationTiles.read);
+    expect(recording.places.at(-1)?.tile).toEqual(stationTile("read"));
   });
 
   it("snaps with placeActor when the actor is already on the station", () => {
     const recording = recordingWorld({
       points: stationPoints(),
-      starts: { main: copyTile(stationTiles.read) },
+      starts: { main: copyTile(stationTile("read")) },
     });
     const renderer = createPixelRenderer(recording.world, scriptedPathfinder());
 
@@ -272,7 +282,7 @@ describe("createPixelRenderer", () => {
 
     expect(recording.moves).toEqual([]);
     expect(recording.places).toEqual([
-      { actorId: "main", tile: stationTiles.read },
+      { actorId: "main", tile: stationTile("read") },
     ]);
   });
 
@@ -293,11 +303,15 @@ describe("createPixelRenderer", () => {
     renderer.render(active);
 
     expect(recording.moves).toHaveLength(2);
-    expect(endTile(recording.moves[0]?.path ?? [])).toEqual(stationTiles.spawn);
+    expect(endTile(recording.moves[0]?.path ?? [])).toEqual(
+      stationTile("spawn"),
+    );
     expect(recording.moves[0]?.chain).toBe(false);
     expect(recording.moves[0]?.durationMs).toBe(300);
-    expect(recording.moves[1]?.path[0]).toEqual(stationTiles.spawn);
-    expect(endTile(recording.moves[1]?.path ?? [])).toEqual(stationTiles.think);
+    expect(recording.moves[1]?.path[0]).toEqual(stationTile("spawn"));
+    expect(endTile(recording.moves[1]?.path ?? [])).toEqual(
+      stationTile("think"),
+    );
     expect(recording.moves[1]?.chain).toBe(true);
     expect(recording.moves[1]?.durationMs).toBe(300);
     expect(recording.bubbles).toContainEqual({
@@ -317,7 +331,9 @@ describe("createPixelRenderer", () => {
     renderer.render(scene5);
 
     expect(recording.moves).toHaveLength(3);
-    expect(endTile(recording.moves[2]?.path ?? [])).toEqual(stationTiles.exit);
+    expect(endTile(recording.moves[2]?.path ?? [])).toEqual(
+      stationTile("exit"),
+    );
     expect(recording.moves[2]?.chain).toBe(false);
     expect(recording.moves[2]?.durationMs).toBe(300);
     expect(recording.effects).toContainEqual({
@@ -339,7 +355,7 @@ describe("createPixelRenderer", () => {
 
     expect(recording.moves.length).toBe(movesAfterActive + 1);
     expect(endTile(recording.moves.at(-1)?.path ?? [])).toEqual(
-      stationTiles.exit,
+      stationTile("exit"),
     );
     expect(recording.moves.at(-1)?.durationMs).toBe(300);
     expect(recording.effects).toContainEqual({
@@ -358,7 +374,9 @@ describe("createPixelRenderer", () => {
     renderer.render(scene5);
 
     expect(recording.moves).toHaveLength(1);
-    expect(endTile(recording.moves[0]?.path ?? [])).toEqual(stationTiles.exit);
+    expect(endTile(recording.moves[0]?.path ?? [])).toEqual(
+      stationTile("exit"),
+    );
     expect(recording.moves[0]?.durationMs).toBe(300);
   });
 
@@ -373,7 +391,7 @@ describe("createPixelRenderer", () => {
     });
 
     expect(endTile(failedSubagent.moves[0]?.path ?? [])).toEqual(
-      stationTiles.exit,
+      stationTile("exit"),
     );
     expect(failedSubagent.effects).toContainEqual({
       actorId: "subagent",
@@ -393,7 +411,7 @@ describe("createPixelRenderer", () => {
     );
 
     expect(endTile(failedMain.moves[0]?.path ?? [])).toEqual(
-      stationTiles.command,
+      stationTile("command"),
     );
     expect(failedMain.effects).toContainEqual({
       actorId: "main",
@@ -402,8 +420,8 @@ describe("createPixelRenderer", () => {
     expect(
       failedMain.moves.some(
         (move) =>
-          endTile(move.path)?.x === stationTiles.exit.x &&
-          endTile(move.path)?.y === stationTiles.exit.y,
+          endTile(move.path)?.x === stationTile("exit").x &&
+          endTile(move.path)?.y === stationTile("exit").y,
       ),
     ).toBe(false);
   });
