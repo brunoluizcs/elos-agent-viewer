@@ -307,4 +307,102 @@ describe("loadCatalog", () => {
     });
     expect(warn).toHaveBeenCalled();
   });
+
+  it("REQ-36: a local character beside a builtin map uses the local folder", async () => {
+    const { fetch } = scriptedFetch({
+      [BUILTIN_INDEX_URL]: {
+        body: { maps: ["escritorio"], characters: ["ninja"] },
+      },
+      [LOCAL_INDEX_URL]: { body: { maps: [], characters: ["hero"] } },
+      "/themes/escritorio/theme.json": { body: mapDocument("escritorio") },
+      "/themes/local/hero/theme.json": { body: characterDocument("hero") },
+    });
+
+    const catalog = await loadCatalog(
+      { mapId: "escritorio", characterId: "hero" },
+      fetch,
+    );
+
+    expect(catalog.character?.id).toBe("hero");
+    expect(catalog.characterBaseUrl).toBe("/themes/local/hero");
+  });
+
+  it("REQ-36: builtin ninja uses the builtin folder", async () => {
+    const { fetch } = scriptedFetch({
+      [BUILTIN_INDEX_URL]: {
+        body: { maps: ["escritorio"], characters: ["ninja"] },
+      },
+      [LOCAL_INDEX_URL]: { ok: false, body: {} },
+      "/themes/escritorio/theme.json": { body: mapDocument("escritorio") },
+      "/themes/ninja/theme.json": { body: characterDocument("ninja") },
+    });
+
+    const catalog = await loadCatalog(
+      { mapId: "escritorio", characterId: "ninja" },
+      fetch,
+    );
+
+    expect(catalog.character?.id).toBe("ninja");
+    expect(catalog.characterBaseUrl).toBe("/themes/ninja");
+  });
+
+  it("REQ-36: a local character id with a space is encoded", async () => {
+    const { fetch } = scriptedFetch({
+      [BUILTIN_INDEX_URL]: {
+        body: { maps: ["escritorio"], characters: ["ninja"] },
+      },
+      [LOCAL_INDEX_URL]: { body: { maps: [], characters: ["my hero"] } },
+      "/themes/escritorio/theme.json": { body: mapDocument("escritorio") },
+      "/themes/local/my%20hero/theme.json": {
+        body: characterDocument("my hero"),
+      },
+    });
+
+    const catalog = await loadCatalog(
+      { mapId: "escritorio", characterId: "my hero" },
+      fetch,
+    );
+
+    expect(catalog.character?.id).toBe("my hero");
+    expect(catalog.characterBaseUrl).toBe("/themes/local/my%20hero");
+  });
+
+  it("REQ-36: an invalid local character falls back to builtin ninja", async () => {
+    const { fetch } = scriptedFetch({
+      [BUILTIN_INDEX_URL]: {
+        body: { maps: ["escritorio"], characters: ["ninja"] },
+      },
+      [LOCAL_INDEX_URL]: { body: { maps: [], characters: ["hero"] } },
+      "/themes/escritorio/theme.json": { body: mapDocument("escritorio") },
+      "/themes/local/hero/theme.json": { badJson: true, body: {} },
+      "/themes/ninja/theme.json": { body: characterDocument("ninja") },
+    });
+
+    const catalog = await loadCatalog(
+      { mapId: "escritorio", characterId: "hero" },
+      fetch,
+    );
+
+    expect(catalog.character?.id).toBe("ninja");
+    expect(catalog.characterBaseUrl).toBe("/themes/ninja");
+  });
+
+  it("REQ-36: an invalid default ninja document leaves the character base null", async () => {
+    const { fetch } = scriptedFetch({
+      [BUILTIN_INDEX_URL]: {
+        body: { maps: ["escritorio"], characters: ["ninja"] },
+      },
+      [LOCAL_INDEX_URL]: { ok: false, body: {} },
+      "/themes/escritorio/theme.json": { body: mapDocument("escritorio") },
+      "/themes/ninja/theme.json": { badJson: true, body: {} },
+    });
+
+    const catalog = await loadCatalog(
+      { mapId: "escritorio", characterId: "ninja" },
+      fetch,
+    );
+
+    expect(catalog.character).toBeNull();
+    expect(catalog.characterBaseUrl).toBeNull();
+  });
 });

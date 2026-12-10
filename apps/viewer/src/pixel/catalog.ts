@@ -47,6 +47,7 @@ export type LoadedCatalog = {
   readonly map: MapTheme | null;
   readonly character: CharacterTheme | null;
   readonly mapBaseUrl: string | null;
+  readonly characterBaseUrl: string | null;
   readonly warnings: readonly string[];
 };
 
@@ -194,6 +195,8 @@ export async function loadCatalog(
     map: themes.map,
     character: themes.character,
     mapBaseUrl: themes.map === null ? null : baseUrl(themes.mapRef),
+    characterBaseUrl:
+      themes.character === null ? null : baseUrl(themes.characterRef),
     warnings,
   };
 }
@@ -335,6 +338,7 @@ async function loadThemePair(
   readonly map: MapTheme | null;
   readonly character: CharacterTheme | null;
   readonly mapRef: IndexedTheme;
+  readonly characterRef: IndexedTheme;
   readonly selection: { readonly mapId: string; readonly characterId: string };
 }> {
   const first = await loadBoth(mapRef, characterRef, fetchImpl);
@@ -343,6 +347,7 @@ async function loadThemePair(
       map: first.map,
       character: first.character,
       mapRef,
+      characterRef,
       selection: { mapId: mapRef.id, characterId: characterRef.id },
     };
   }
@@ -359,6 +364,7 @@ async function loadThemePair(
       map: null,
       character: null,
       mapRef: defaults,
+      characterRef: defaultCharacter,
       selection: { mapId: DEFAULT_MAP_ID, characterId: DEFAULT_CHARACTER_ID },
     };
   }
@@ -375,6 +381,7 @@ async function loadThemePair(
     map: fallback.map,
     character: fallback.character,
     mapRef: defaults,
+    characterRef: defaultCharacter,
     selection: { mapId: DEFAULT_MAP_ID, characterId: DEFAULT_CHARACTER_ID },
   };
 }
