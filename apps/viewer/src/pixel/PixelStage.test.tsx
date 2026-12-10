@@ -481,9 +481,9 @@ describe("PixelStage", () => {
     expect(recording.animations).toEqual([
       { actorId: "main", animation: "walk" },
     ]);
-    expect(
-      recording.sequence.indexOf("setAnimation:main"),
-    ).toBeLessThan(recording.sequence.indexOf("placeActor:main"));
+    expect(recording.sequence.indexOf("setAnimation:main")).toBeLessThan(
+      recording.sequence.indexOf("placeActor:main"),
+    );
     expect(recording.moves).toEqual([]);
     spy.mockRestore();
   });
