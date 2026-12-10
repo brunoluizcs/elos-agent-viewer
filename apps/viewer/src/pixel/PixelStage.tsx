@@ -28,6 +28,7 @@ type PixelStageProps = {
   readonly map: MapTheme;
   readonly character: CharacterTheme;
   readonly mapBaseUrl?: string;
+  readonly characterBaseUrl?: string;
   /** `hydrate` places actors on the current station. `play` walks through render. */
   readonly entry?: PixelEntry;
   /** Tests pass a world so jsdom never boots WebGL. */
@@ -69,6 +70,7 @@ export function PixelStage({
   map,
   character,
   mapBaseUrl,
+  characterBaseUrl,
   entry = "play",
   world: worldProp,
   pathfinder,
@@ -141,21 +143,25 @@ export function PixelStage({
     if (worldProp !== undefined) {
       start(worldProp);
     } else {
-      void bootWorld(map, character, mapBaseUrl, parentRef.current).then(
-        (booted) => {
-          if (booted === null) {
-            return;
-          }
-          if (cancelled) {
-            booted.world.destroy();
-            return;
-          }
-          if (booted.pixels !== null) {
-            setLoadedPixels(booted.pixels);
-          }
-          start(booted.world);
-        },
-      );
+      void bootWorld(
+        map,
+        character,
+        mapBaseUrl,
+        characterBaseUrl,
+        parentRef.current,
+      ).then((booted) => {
+        if (booted === null) {
+          return;
+        }
+        if (cancelled) {
+          booted.world.destroy();
+          return;
+        }
+        if (booted.pixels !== null) {
+          setLoadedPixels(booted.pixels);
+        }
+        start(booted.world);
+      });
     }
 
     return () => {
@@ -163,7 +169,7 @@ export function PixelStage({
       owned?.destroy();
       sessionRef.current = null;
     };
-  }, [worldProp, pathfinder, map, character, mapBaseUrl]);
+  }, [worldProp, pathfinder, map, character, mapBaseUrl, characterBaseUrl]);
 
   useEffect(() => {
     const session = sessionRef.current;
@@ -551,10 +557,16 @@ async function bootWorld(
   map: MapTheme,
   character: CharacterTheme,
   mapBaseUrl: string | undefined,
+  characterBaseUrl: string | undefined,
   parent: HTMLElement | null,
 ): Promise<BootedWorld | null> {
   const rawBase = mapBaseUrl ?? `/themes/${encodeURIComponent(map.id)}`;
   const base = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
+  const rawCharacterBase =
+    characterBaseUrl ?? `/themes/${encodeURIComponent(character.id)}`;
+  const characterBase = rawCharacterBase.endsWith("/")
+    ? rawCharacterBase.slice(0, -1)
+    : rawCharacterBase;
   const url = `${base}/${encodeURIComponent(map.tiledFile)}`;
   let document: unknown;
   try {
@@ -574,7 +586,7 @@ async function bootWorld(
       mapDocument: document,
       mapBaseUrl: base,
       character,
-      characterBaseUrl: `/themes/${character.id}`,
+      characterBaseUrl: characterBase,
       collisionLayer: map.collisionLayer,
       objectLayer: map.objectLayer,
       walkSpeed: map.walkSpeed,

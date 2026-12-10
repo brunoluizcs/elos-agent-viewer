@@ -22,11 +22,55 @@ import type {
 } from "./pixel-world";
 import * as presentSceneModule from "./present-scene";
 
+const { phaserBoots } = vi.hoisted(() => ({
+  phaserBoots: [] as { readonly characterBaseUrl: string }[],
+}));
+
+vi.mock("./phaser-world", () => ({
+  createPhaserWorld: (options: { readonly characterBaseUrl: string }) => {
+    phaserBoots.push({ characterBaseUrl: options.characterBaseUrl });
+    return {
+      placeActor() {},
+      moveActor() {},
+      setIcon() {},
+      setLabel() {},
+      setBubble() {},
+      setEffect() {},
+      setAnimation() {},
+      destroy() {},
+      pointNames: ["read", "think", "spawn", "exit"],
+      walkSpeed: 4,
+      animationNames: ["idle", "walk"],
+      mapIconOverrides: {},
+      defaultIconIds: {
+        read: "read",
+        edit: "edit",
+        command: "command",
+        think: "think",
+        web: "web",
+      },
+      overflowOffset: { x: 1, y: 0 },
+      collision: {
+        width: 2,
+        height: 2,
+        blocked: [
+          [false, false],
+          [false, false],
+        ],
+      },
+      tileOf: () => null,
+      actorTile: () => null,
+    };
+  },
+}));
+
 const realPresentScene = presentSceneModule.presentScene;
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  phaserBoots.length = 0;
 });
 
 const directions = { up: 1, down: 0, left: 2, right: 3 };
@@ -342,7 +386,81 @@ describe("PixelStage", () => {
       "translate(30px, 15px)",
     );
   });
+
+  it("REQ-37: passes the catalog character folder through on boot", async () => {
+    stubTinyMap();
+    render(
+      <PixelStage
+        timeMs={0}
+        scenes={[]}
+        map={mapTheme}
+        character={characterTheme}
+        pathfinder={pathfinder}
+        characterBaseUrl="/themes/local/hero"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(phaserBoots.map((boot) => boot.characterBaseUrl)).toEqual([
+        "/themes/local/hero",
+      ]);
+    });
+  });
+
+  it("REQ-37: strips one trailing slash from the character folder", async () => {
+    stubTinyMap();
+    render(
+      <PixelStage
+        timeMs={0}
+        scenes={[]}
+        map={mapTheme}
+        character={characterTheme}
+        pathfinder={pathfinder}
+        characterBaseUrl="/themes/local/hero/"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(phaserBoots.map((boot) => boot.characterBaseUrl)).toEqual([
+        "/themes/local/hero",
+      ]);
+    });
+  });
+
+  it("REQ-37: encodes the character id when the folder prop is omitted", async () => {
+    stubTinyMap();
+    render(
+      <PixelStage
+        timeMs={0}
+        scenes={[]}
+        map={mapTheme}
+        character={{ ...characterTheme, id: "my hero" }}
+        pathfinder={pathfinder}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(phaserBoots.map((boot) => boot.characterBaseUrl)).toEqual([
+        "/themes/my%20hero",
+      ]);
+    });
+  });
 });
+
+function stubTinyMap(): void {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        width: 2,
+        height: 2,
+        tilewidth: 16,
+        tileheight: 16,
+      }),
+    })),
+  );
+}
 
 function firePointer(
   type: "pointerdown" | "pointermove",

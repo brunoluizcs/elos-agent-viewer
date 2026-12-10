@@ -18,9 +18,10 @@ import { App } from "./App";
 import type { ScrollMetrics } from "./timeline/use-follow-scroll";
 import { useFollowScroll } from "./timeline/use-follow-scroll";
 
-const { pixelRender, placeActor } = vi.hoisted(() => ({
+const { pixelRender, placeActor, phaserBoots } = vi.hoisted(() => ({
   pixelRender: vi.fn(),
   placeActor: vi.fn(),
+  phaserBoots: [] as { readonly characterBaseUrl: string }[],
 }));
 
 vi.mock("./pixel/create-pixel-renderer", () => ({
@@ -31,37 +32,40 @@ vi.mock("./pixel/create-pixel-renderer", () => ({
 }));
 
 vi.mock("./pixel/phaser-world", () => ({
-  createPhaserWorld: () => ({
-    placeActor,
-    moveActor: () => {},
-    setIcon: () => {},
-    setLabel: () => {},
-    setBubble: () => {},
-    setEffect: () => {},
-    destroy: () => {},
-    pointNames: ["read", "edit", "command", "think", "web", "spawn", "exit"],
-    walkSpeed: 4,
-    animationNames: ["idle", "walk"],
-    mapIconOverrides: {},
-    defaultIconIds: {
-      read: "read",
-      edit: "edit",
-      command: "command",
-      think: "think",
-      web: "web",
-    },
-    overflowOffset: { x: 1, y: 0 },
-    collision: {
-      width: 2,
-      height: 2,
-      blocked: [
-        [false, false],
-        [false, false],
-      ],
-    },
-    tileOf: () => ({ x: 1, y: 1 }),
-    actorTile: () => null,
-  }),
+  createPhaserWorld: (options: { readonly characterBaseUrl: string }) => {
+    phaserBoots.push({ characterBaseUrl: options.characterBaseUrl });
+    return {
+      placeActor,
+      moveActor: () => {},
+      setIcon: () => {},
+      setLabel: () => {},
+      setBubble: () => {},
+      setEffect: () => {},
+      destroy: () => {},
+      pointNames: ["read", "edit", "command", "think", "web", "spawn", "exit"],
+      walkSpeed: 4,
+      animationNames: ["idle", "walk"],
+      mapIconOverrides: {},
+      defaultIconIds: {
+        read: "read",
+        edit: "edit",
+        command: "command",
+        think: "think",
+        web: "web",
+      },
+      overflowOffset: { x: 1, y: 0 },
+      collision: {
+        width: 2,
+        height: 2,
+        blocked: [
+          [false, false],
+          [false, false],
+        ],
+      },
+      tileOf: () => ({ x: 1, y: 1 }),
+      actorTile: () => null,
+    };
+  },
 }));
 
 afterEach(() => {
@@ -69,6 +73,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   pixelRender.mockClear();
   placeActor.mockClear();
+  phaserBoots.length = 0;
   window.history.replaceState(null, "", "/");
 });
 
@@ -118,6 +123,11 @@ describe("App", () => {
 
     const view = render(<App timeMs={0} />);
     expect(await screen.findByTestId("pixel-stage")).toBeTruthy();
+    await waitFor(() => {
+      expect(phaserBoots.map((boot) => boot.characterBaseUrl)).toContain(
+        "/themes/ninja",
+      );
+    });
     pixelRender.mockClear();
 
     fireEvent.change(screen.getByLabelText("Scene fixture"), {

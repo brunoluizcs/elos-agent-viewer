@@ -166,6 +166,7 @@ export function App({ timeMs }: AppProps = {}) {
           map={catalog.map}
           character={catalog.character}
           mapBaseUrl={catalog.mapBaseUrl ?? undefined}
+          characterBaseUrl={catalog.characterBaseUrl ?? undefined}
           entry={entry}
         />
       ) : null}
