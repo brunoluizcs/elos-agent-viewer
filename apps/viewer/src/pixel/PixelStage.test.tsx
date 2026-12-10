@@ -445,6 +445,78 @@ describe("PixelStage", () => {
       ]);
     });
   });
+
+  it("REQ-38: setAnimation runs with walk before placeActor when presentation says walk", async () => {
+    const spy = vi
+      .spyOn(presentSceneModule, "presentScene")
+      .mockImplementation((input, context) => ({
+        ...realPresentScene(input, context),
+        animation: "walk",
+      }));
+    const recording = recordingWorld(stationPoints());
+    const scenes = [
+      scene({
+        actor: "main",
+        scene: "reading_file",
+        targets: ["notes.txt"],
+        status: "active",
+      }),
+    ];
+
+    render(
+      <PixelStage
+        entry="hydrate"
+        timeMs={0}
+        scenes={scenes}
+        map={mapTheme}
+        character={characterTheme}
+        world={recording.world}
+        pathfinder={pathfinder}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(recording.places).toHaveLength(1);
+    });
+    expect(recording.animations).toEqual([
+      { actorId: "main", animation: "walk" },
+    ]);
+    expect(
+      recording.sequence.indexOf("setAnimation:main"),
+    ).toBeLessThan(recording.sequence.indexOf("placeActor:main"));
+    expect(recording.moves).toEqual([]);
+    spy.mockRestore();
+  });
+
+  it("REQ-38: reading_file hydration records idle when only idle and walk are named", async () => {
+    const recording = recordingWorld(stationPoints());
+    render(
+      <PixelStage
+        entry="hydrate"
+        timeMs={0}
+        scenes={[
+          scene({
+            actor: "main",
+            scene: "reading_file",
+            targets: ["notes.txt"],
+            status: "active",
+          }),
+        ]}
+        map={mapTheme}
+        character={characterTheme}
+        world={recording.world}
+        pathfinder={pathfinder}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(recording.places).toHaveLength(1);
+    });
+    expect(recording.animations).toEqual([
+      { actorId: "main", animation: "idle" },
+    ]);
+    expect(recording.moves).toEqual([]);
+  });
 });
 
 function stubTinyMap(): void {
@@ -517,6 +589,8 @@ type Recording = {
   readonly places: { actorId: string; tile: TilePoint }[];
   readonly moves: { actorId: string; path: TilePoint[] }[];
   readonly effects: { actorId: string; effect: PixelEffect | null }[];
+  readonly animations: { actorId: string; animation: string }[];
+  readonly sequence: string[];
   destroyed: boolean;
 };
 
@@ -524,18 +598,23 @@ function recordingWorld(points: readonly NamedPoint[]): Recording {
   const places: Recording["places"] = [];
   const moves: Recording["moves"] = [];
   const effects: Recording["effects"] = [];
+  const animations: Recording["animations"] = [];
+  const sequence: Recording["sequence"] = [];
   const tiles = new Map<string, TilePoint>();
   const pointTiles = new Map(points.map((point) => [point.name, point.tile]));
   const recording: Recording = {
     places,
     moves,
     effects,
+    animations,
+    sequence,
     destroyed: false,
     world: {
       placeActor(actorId, next) {
         const copy = { x: next.x, y: next.y };
         tiles.set(actorId, copy);
         places.push({ actorId, tile: copy });
+        sequence.push(`placeActor:${actorId}`);
       },
       moveActor(actorId, path) {
         const copy = path.map((step) => ({ x: step.x, y: step.y }));
@@ -551,7 +630,10 @@ function recordingWorld(points: readonly NamedPoint[]): Recording {
       setEffect(actorId, effect) {
         effects.push({ actorId, effect });
       },
-      setAnimation() {},
+      setAnimation(actorId, animation) {
+        animations.push({ actorId, animation });
+        sequence.push(`setAnimation:${actorId}`);
+      },
       destroy() {
         recording.destroyed = true;
       },

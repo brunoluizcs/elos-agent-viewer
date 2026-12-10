@@ -41,6 +41,7 @@ vi.mock("./pixel/phaser-world", () => ({
       setLabel: () => {},
       setBubble: () => {},
       setEffect: () => {},
+      setAnimation: () => {},
       destroy: () => {},
       pointNames: ["read", "edit", "command", "think", "web", "spawn", "exit"],
       walkSpeed: 4,

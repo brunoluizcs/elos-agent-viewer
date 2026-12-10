@@ -405,6 +405,7 @@ function hydrateWorld(
     );
     world.setBubble(scene.actor, presentation.bubble);
     world.setEffect(scene.actor, presentation.effect);
+    world.setAnimation(scene.actor, presentation.animation);
     const station = stationToPlace(presentation.stations);
     if (station !== null) {
       const resolved = resolveStation(station, world.pointNames).station;
