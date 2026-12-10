@@ -9,6 +9,11 @@ import type { Pathfinder, PixelWorld, TilePoint } from "./pixel-world";
 import { presentScene } from "./present-scene";
 import { timeWalk } from "./walk-timing";
 
+/** `Renderer` plus the hydration seed. The port stays `{ render }`. */
+export type PixelRenderer = Renderer & {
+  rememberPlacement(actorId: string, station: string, tile: TilePoint): void;
+};
+
 type ActorMemory = {
   hasEarlierScene: boolean;
   currentTargetStation: string | null;
@@ -23,7 +28,7 @@ type ActorMemory = {
 export function createPixelRenderer(
   world: PixelWorld,
   pathfinder: Pathfinder,
-): Renderer {
+): PixelRenderer {
   const rendered = new Map<string, SceneStatus>();
   const actors = new Map<string, ActorMemory>();
 
@@ -161,6 +166,16 @@ export function createPixelRenderer(
       }
 
       memory.hasEarlierScene = true;
+    },
+    rememberPlacement(actorId, station, tile) {
+      const memory = remember(actorId);
+      memory.hasEarlierScene = true;
+      memory.currentTargetStation = station;
+      memory.resolvedStation = resolveStation(
+        station,
+        world.pointNames,
+      ).station;
+      memory.tile = { x: tile.x, y: tile.y };
     },
   };
 }

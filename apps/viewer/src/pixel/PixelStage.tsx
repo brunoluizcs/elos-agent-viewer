@@ -8,7 +8,10 @@ import {
 
 import { assignSlots, resolveStation } from "./assign-slots";
 import { frameCamera, type PixelRect, type PixelSize } from "./camera-frame";
-import { createPixelRenderer } from "./create-pixel-renderer";
+import {
+  createPixelRenderer,
+  type PixelRenderer,
+} from "./create-pixel-renderer";
 import { createEasyStarPathfinder } from "./easystar-pathfinder";
 import { hydrateScenes } from "./hydrate-view";
 import type { Pathfinder, PixelWorld, TilePoint } from "./pixel-world";
@@ -36,7 +39,7 @@ type PixelStageProps = {
 
 type StageSession = {
   readonly world: PixelWorld;
-  readonly renderer: Renderer;
+  readonly renderer: PixelRenderer;
   /** `${id}\\0${status}` pairs already placed or rendered for this world. */
   readonly applied: Set<string>;
   introduced: boolean;
@@ -333,7 +336,13 @@ function advance(
   if (!session.introduced) {
     session.introduced = true;
     if (entry === "hydrate") {
-      hydrateWorld(session.world, scenes, timeMs, session.applied);
+      hydrateWorld(
+        session.world,
+        scenes,
+        timeMs,
+        session.applied,
+        session.renderer.rememberPlacement,
+      );
       return;
     }
   }
@@ -370,6 +379,7 @@ function hydrateWorld(
   scenes: readonly Scene[],
   timeMs: number,
   applied: Set<string>,
+  rememberPlacement: PixelRenderer["rememberPlacement"],
 ): void {
   for (const snapshot of snapshotsAt(scenes, timeMs)) {
     applied.add(snapshotKey(snapshot));
@@ -397,6 +407,7 @@ function hydrateWorld(
         const tile = tileForActor(world, resolved, scene.actor, seated);
         if (tile !== null) {
           world.placeActor(scene.actor, tile);
+          rememberPlacement(scene.actor, resolved, tile);
           seatedAt.set(resolved, [...seated, scene.actor]);
         }
       }

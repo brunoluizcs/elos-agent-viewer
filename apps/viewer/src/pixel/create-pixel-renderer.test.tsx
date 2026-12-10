@@ -599,6 +599,69 @@ describe("createPixelRenderer", () => {
       { actorId: "main", animation: "idle" },
     ]);
   });
+
+  it("REQ-34: a non-main actor seeded at think does not return to spawn", () => {
+    const think = { x: 4, y: 0 };
+    const spawn = { x: 0, y: 0 };
+    const recording = recordingWorld({
+      points: stationPoints(),
+      starts: { "worker-a": think },
+    });
+    const snapshot = scene({
+      id: "worker-think",
+      actor: "worker-a",
+      scene: "thinking",
+      targets: [],
+      status: "active",
+    });
+    expect(snapshot).not.toHaveProperty("placement");
+    const renderer = createPixelRenderer(recording.world, scriptedPathfinder());
+    expect(recording.moves).toEqual([]);
+    renderer.rememberPlacement("worker-a", "think", think);
+    expect(recording.moves).toEqual([]);
+    renderer.render(snapshot);
+
+    const visited = [
+      ...recording.places.map((call) => call.tile),
+      ...recording.moves.flatMap((call) => call.path),
+    ];
+    expect(visited).not.toContainEqual(spawn);
+    const lastPlace = recording.places[recording.places.length - 1];
+    const lastMove = recording.moves[recording.moves.length - 1];
+    const destination =
+      lastMove?.path[lastMove.path.length - 1] ?? lastPlace?.tile;
+    expect(destination).toEqual(think);
+  });
+
+  it("REQ-34: main seeded at read leaves read_2 for the next reader", () => {
+    const read = { x: 3, y: 1 };
+    const read2 = { x: 6, y: 1 };
+    const think = { x: 4, y: 0 };
+    const recording = recordingWorld({
+      points: [...stationPoints(), { name: "read_2", tile: read2 }],
+      starts: { main: read, "worker-a": think },
+    });
+    const snapshot = scene({
+      id: "worker-read",
+      actor: "worker-a",
+      scene: "reading_file",
+      targets: ["notes.txt"],
+      status: "active",
+    });
+    expect(snapshot).not.toHaveProperty("placement");
+    const renderer = createPixelRenderer(recording.world, scriptedPathfinder());
+    expect(recording.moves).toEqual([]);
+    renderer.rememberPlacement("main", "read", read);
+    renderer.rememberPlacement("worker-a", "think", think);
+    expect(recording.moves).toEqual([]);
+    renderer.render(snapshot);
+
+    const lastMove = recording.moves[recording.moves.length - 1];
+    const lastPlace = recording.places[recording.places.length - 1];
+    const destination =
+      lastMove?.path[lastMove.path.length - 1] ?? lastPlace?.tile;
+    expect(destination).toEqual(read2);
+  });
 });
 
 const CORE_PACKAGES = [

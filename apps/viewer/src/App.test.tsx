@@ -24,7 +24,10 @@ const { pixelRender, placeActor } = vi.hoisted(() => ({
 }));
 
 vi.mock("./pixel/create-pixel-renderer", () => ({
-  createPixelRenderer: () => ({ render: pixelRender }),
+  createPixelRenderer: () => ({
+    render: pixelRender,
+    rememberPlacement: () => {},
+  }),
 }));
 
 vi.mock("./pixel/phaser-world", () => ({
