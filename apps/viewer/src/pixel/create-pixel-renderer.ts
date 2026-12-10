@@ -140,6 +140,7 @@ export function createPixelRenderer(
         currentTargetStation: memory.currentTargetStation,
       });
 
+      world.setAnimation(change.actor, presentation.animation);
       world.setIcon(change.actor, presentation.icon);
       world.setLabel(
         change.actor,

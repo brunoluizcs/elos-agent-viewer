@@ -57,6 +57,8 @@ export type PixelWorld = {
   setLabel(actorId: string, label: string, hidden: boolean): void;
   setBubble(actorId: string, visible: boolean): void;
   setEffect(actorId: string, effect: PixelEffect | null): void;
+  /** Scene animation from `presentScene`. The world picks the sheet and the row. */
+  setAnimation(actorId: string, animation: string): void;
   destroy(): void;
 
   readonly pointNames: readonly string[];

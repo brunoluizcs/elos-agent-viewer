@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Scene } from "@agent-viewer/renderer-port";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createPixelRenderer } from "./create-pixel-renderer";
 import { createEasyStarPathfinder } from "./easystar-pathfinder";
@@ -25,7 +25,10 @@ import type {
   TilePoint,
 } from "./pixel-world";
 import { readTiledMap } from "./read-tiled-map";
+import * as presentSceneModule from "./present-scene";
 import { timeWalk } from "./walk-timing";
+
+const realPresentScene = presentSceneModule.presentScene;
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -68,6 +71,11 @@ type EffectCall = {
   effect: PixelEffect | null;
 };
 
+type AnimationCall = {
+  actorId: string;
+  animation: string;
+};
+
 type Recording = {
   world: PixelWorld;
   moves: MoveCall[];
@@ -76,6 +84,7 @@ type Recording = {
   labels: LabelCall[];
   bubbles: BubbleCall[];
   effects: EffectCall[];
+  animations: AnimationCall[];
 };
 
 function scene(overrides: Partial<Scene> = {}): Scene {
@@ -122,6 +131,7 @@ function recordingWorld(options: {
   const labels: LabelCall[] = [];
   const bubbles: BubbleCall[] = [];
   const effects: EffectCall[] = [];
+  const animations: AnimationCall[] = [];
   const tiles = new Map<string, TilePoint>();
   for (const [actorId, tile] of Object.entries(options.starts ?? {})) {
     tiles.set(actorId, copyTile(tile));
@@ -156,6 +166,9 @@ function recordingWorld(options: {
     setEffect(actorId, effect) {
       effects.push({ actorId, effect });
     },
+    setAnimation(actorId, animation) {
+      animations.push({ actorId, animation });
+    },
     destroy() {
       tiles.clear();
     },
@@ -176,7 +189,7 @@ function recordingWorld(options: {
     },
   };
 
-  return { world, moves, places, icons, labels, bubbles, effects };
+  return { world, moves, places, icons, labels, bubbles, effects, animations };
 }
 
 function scriptedPathfinder(): Pathfinder {
@@ -548,6 +561,43 @@ describe("createPixelRenderer", () => {
       actorId: "main",
       iconId: "desk-read",
     });
+  });
+
+  it("REQ-32: render forwards a spied walk animation through setAnimation", () => {
+    const spy = vi
+      .spyOn(presentSceneModule, "presentScene")
+      .mockImplementation((input, context) => ({
+        ...realPresentScene(input, context),
+        animation: "walk",
+      }));
+    try {
+      const recording = recordingWorld({
+        points: stationPoints(),
+        starts: { main: { x: 0, y: 1 } },
+      });
+      createPixelRenderer(recording.world, scriptedPathfinder()).render(
+        scene({ scene: "reading_file", status: "active" }),
+      );
+      expect(recording.animations).toEqual([
+        { actorId: "main", animation: "walk" },
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("REQ-32: a reading_file render records idle when idle and walk are named", () => {
+    const recording = recordingWorld({
+      points: stationPoints(),
+      starts: { main: { x: 0, y: 1 } },
+      animationNames: ["idle", "walk"],
+    });
+    createPixelRenderer(recording.world, scriptedPathfinder()).render(
+      scene({ scene: "reading_file", status: "active" }),
+    );
+    expect(recording.animations).toEqual([
+      { actorId: "main", animation: "idle" },
+    ]);
   });
 });
 

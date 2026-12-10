@@ -542,7 +542,8 @@ async function bootWorld(
   mapBaseUrl: string | undefined,
   parent: HTMLElement | null,
 ): Promise<BootedWorld | null> {
-  const base = mapBaseUrl ?? `/themes/${encodeURIComponent(map.id)}`;
+  const rawBase = mapBaseUrl ?? `/themes/${encodeURIComponent(map.id)}`;
+  const base = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
   const url = `${base}/${encodeURIComponent(map.tiledFile)}`;
   let document: unknown;
   try {
@@ -560,6 +561,9 @@ async function bootWorld(
     const world = createPhaserWorld({
       parent: parent ?? undefined,
       mapDocument: document,
+      mapBaseUrl: base,
+      character,
+      characterBaseUrl: `/themes/${character.id}`,
       collisionLayer: map.collisionLayer,
       objectLayer: map.objectLayer,
       walkSpeed: map.walkSpeed,

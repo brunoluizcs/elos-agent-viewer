@@ -433,6 +433,7 @@ function recordingWorld(points: readonly NamedPoint[]): Recording {
       setEffect(actorId, effect) {
         effects.push({ actorId, effect });
       },
+      setAnimation() {},
       destroy() {
         recording.destroyed = true;
       },
