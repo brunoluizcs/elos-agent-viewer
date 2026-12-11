@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,9 +18,64 @@ import { App } from "./App";
 import type { ScrollMetrics } from "./timeline/use-follow-scroll";
 import { useFollowScroll } from "./timeline/use-follow-scroll";
 
+const { pixelRender, placeActor, phaserBoots } = vi.hoisted(() => ({
+  pixelRender: vi.fn(),
+  placeActor: vi.fn(),
+  phaserBoots: [] as { readonly characterBaseUrl: string }[],
+}));
+
+vi.mock("./pixel/create-pixel-renderer", () => ({
+  createPixelRenderer: () => ({
+    render: pixelRender,
+    rememberPlacement: () => {},
+  }),
+}));
+
+vi.mock("./pixel/phaser-world", () => ({
+  createPhaserWorld: (options: { readonly characterBaseUrl: string }) => {
+    phaserBoots.push({ characterBaseUrl: options.characterBaseUrl });
+    return {
+      placeActor,
+      moveActor: () => {},
+      setIcon: () => {},
+      setLabel: () => {},
+      setBubble: () => {},
+      setEffect: () => {},
+      setAnimation: () => {},
+      destroy: () => {},
+      pointNames: ["read", "edit", "command", "think", "web", "spawn", "exit"],
+      walkSpeed: 4,
+      animationNames: ["idle", "walk"],
+      mapIconOverrides: {},
+      defaultIconIds: {
+        read: "read",
+        edit: "edit",
+        command: "command",
+        think: "think",
+        web: "web",
+      },
+      overflowOffset: { x: 1, y: 0 },
+      collision: {
+        width: 2,
+        height: 2,
+        blocked: [
+          [false, false],
+          [false, false],
+        ],
+      },
+      tileOf: () => ({ x: 1, y: 1 }),
+      actorTile: () => null,
+    };
+  },
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  pixelRender.mockClear();
+  placeActor.mockClear();
+  phaserBoots.length = 0;
+  window.history.replaceState(null, "", "/");
 });
 
 const LEGEND = [
@@ -34,8 +90,94 @@ const LEGEND = [
 ] as const;
 
 describe("App", () => {
+  it("opens on the pixel view without the swimlane chrome", () => {
+    render(<App timeMs={0} />);
+
+    expect(selectValue("View")).toBe("pixel");
+    expect(screen.getByLabelText("Scene fixture")).toBeTruthy();
+    expect(document.querySelector(".swimlane")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Scene legend" })).toBeNull();
+    expect(
+      screen.queryByRole("complementary", { name: "Scene detail" }),
+    ).toBeNull();
+  });
+
+  it("treats an invalid view query as the pixel view", () => {
+    window.history.replaceState(null, "", "/?view=nope");
+    render(<App timeMs={0} />);
+
+    expect(selectValue("View")).toBe("pixel");
+    expect(document.querySelector(".swimlane")).toBeNull();
+  });
+
+  it("plays fixture time from the caller and keeps it when the view changes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const body = playbackBody(String(input));
+        if (body === null) {
+          return { ok: false, json: async () => ({}) };
+        }
+        return { ok: true, json: async () => body };
+      }),
+    );
+
+    const view = render(<App timeMs={0} />);
+    expect(await screen.findByTestId("pixel-stage")).toBeTruthy();
+    await waitFor(() => {
+      expect(phaserBoots.map((boot) => boot.characterBaseUrl)).toContain(
+        "/themes/ninja",
+      );
+    });
+    pixelRender.mockClear();
+
+    fireEvent.change(screen.getByLabelText("Scene fixture"), {
+      target: { value: "read.no-partial" },
+    });
+    await waitFor(() => {
+      expect(renderedSnapshots()).toEqual([
+        { id: "scene-a", status: "active" },
+      ]);
+    });
+
+    pixelRender.mockClear();
+    view.rerender(<App timeMs={600} />);
+    await waitFor(() => {
+      expect(renderedSnapshots()).toEqual([
+        { id: "scene-a", status: "done" },
+        { id: "scene-b", status: "active" },
+      ]);
+    });
+
+    fireEvent.change(screen.getByLabelText("View"), {
+      target: { value: "swimlane" },
+    });
+    expect(selectValue("Scene fixture")).toBe("read.no-partial");
+    expect(document.querySelector("main")?.getAttribute("data-clock-ms")).toBe(
+      "600",
+    );
+    expect(document.querySelector(".swimlane")).toBeTruthy();
+    expect(window.location.search).toContain("view=swimlane");
+    expect(window.location.search).toContain("map=escritorio");
+    expect(window.location.search).toContain("char=ninja");
+
+    pixelRender.mockClear();
+    placeActor.mockClear();
+    fireEvent.change(screen.getByLabelText("View"), {
+      target: { value: "pixel" },
+    });
+    await waitFor(() => {
+      expect(placeActor).toHaveBeenCalled();
+    });
+    expect(pixelRender).not.toHaveBeenCalled();
+    expect(selectValue("Scene fixture")).toBe("read.no-partial");
+    expect(document.querySelector("main")?.getAttribute("data-clock-ms")).toBe(
+      "600",
+    );
+  });
+
   it("shows the legend swatches for mapped kinds", () => {
-    render(<App />);
+    renderSwimlane();
 
     expect(screen.getByRole("heading", { name: "Agent Viewer" })).toBeTruthy();
     expect(screen.getByLabelText("Scene fixture")).toBeTruthy();
@@ -75,7 +217,7 @@ describe("App", () => {
       }),
     );
 
-    render(<App />);
+    renderSwimlane();
     const picker = screen.getByLabelText("Scene fixture");
 
     fireEvent.change(picker, { target: { value: "read.no-partial" } });
@@ -107,7 +249,7 @@ describe("App", () => {
       })),
     );
 
-    render(<App />);
+    renderSwimlane();
     fireEvent.change(screen.getByLabelText("Scene fixture"), {
       target: { value: "failed.no-partial" },
     });
@@ -139,7 +281,7 @@ describe("App", () => {
       }),
     );
 
-    render(<App />);
+    renderSwimlane();
     const scroller = document.querySelector(".swimlane");
     if (!(scroller instanceof HTMLElement)) {
       throw new Error("missing timeline scroller");
@@ -186,7 +328,7 @@ describe("App", () => {
       }),
     );
 
-    render(<App />);
+    renderSwimlane();
     fireEvent.change(screen.getByLabelText("Scene fixture"), {
       target: { value: "subagent.no-partial" },
     });
@@ -205,7 +347,7 @@ describe("App", () => {
       }),
     );
 
-    render(<App />);
+    renderSwimlane();
     fireEvent.change(screen.getByLabelText("Scene fixture"), {
       target: { value: "failed.no-partial" },
     });
@@ -217,6 +359,97 @@ describe("App", () => {
     expect(failedBlock).toBeTruthy();
   });
 });
+
+function renderSwimlane() {
+  window.history.replaceState(null, "", "/?view=swimlane");
+  return render(<App timeMs={0} />);
+}
+
+function selectValue(label: string): string {
+  const element = screen.getByLabelText(label);
+  if (!(element instanceof HTMLSelectElement)) {
+    throw new Error(`${label} is not a select`);
+  }
+  return element.value;
+}
+
+const THEME_DIRECTIONS = { up: 1, down: 0, left: 2, right: 3 };
+
+function playbackBody(url: string): unknown {
+  if (url.includes("read.no-partial")) {
+    return [
+      scene({
+        id: "scene-a",
+        scene: "reading_file",
+        targets: ["one.ts"],
+        startedAt: 0,
+        minDuration: 600,
+        status: "done",
+      }),
+      scene({
+        id: "scene-b",
+        scene: "editing_file",
+        targets: ["two.ts"],
+        startedAt: 600,
+        minDuration: 600,
+        status: "done",
+      }),
+    ];
+  }
+  if (url.includes("office.tmj")) {
+    return { width: 8, height: 8, tilewidth: 16, tileheight: 16 };
+  }
+  if (url.includes("/themes/escritorio/theme.json")) {
+    return {
+      id: "escritorio",
+      type: "map",
+      tileSize: 16,
+      scale: 3,
+      walkSpeed: 4,
+      overflowOffset: { x: 1, y: 0 },
+      collisionLayer: "collision",
+      objectLayer: "stations",
+      tiledFile: "office.tmj",
+    };
+  }
+  if (url.includes("/themes/ninja/theme.json")) {
+    return {
+      id: "ninja",
+      type: "character",
+      frameWidth: 32,
+      frameHeight: 32,
+      animations: { idle: THEME_DIRECTIONS, walk: THEME_DIRECTIONS },
+      variants: ["blue"],
+    };
+  }
+  if (url.includes("/themes/index.json") && !url.includes("/themes/local/")) {
+    return { maps: ["escritorio"], characters: ["ninja"] };
+  }
+  return null;
+}
+
+function renderedSnapshots(): { id: string; status: string }[] {
+  const found: { id: string; status: string }[] = [];
+  for (const call of pixelRender.mock.calls) {
+    const value: unknown = call[0];
+    if (isSnapshot(value)) {
+      found.push({ id: value.id, status: value.status });
+    }
+  }
+  return found;
+}
+
+function isSnapshot(
+  value: unknown,
+): value is { readonly id: string; readonly status: string } {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  if (!("id" in value) || !("status" in value)) {
+    return false;
+  }
+  return typeof value.id === "string" && typeof value.status === "string";
+}
 
 function followingFlag(): string | null {
   return (

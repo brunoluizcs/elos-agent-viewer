@@ -1,0 +1,8 @@
+{
+  "read": 0,
+  "edit": 1,
+  "command": 2,
+  "think": 3,
+  "web": 4,
+  "?": 5
+}

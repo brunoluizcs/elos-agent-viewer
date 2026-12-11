@@ -4,12 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node ../../scripts/write-theme-index.mjs",
+    "prebuild": "node ../../scripts/write-theme-index.mjs",
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit"
   },
   "dependencies": {
     "@agent-viewer/renderer-port": "workspace:*",
+    "easystarjs": "^0.4.4",
+    "phaser": "^3.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -1,0 +1,14 @@
+{
+  "id": "masmorra",
+  "type": "map",
+  "tileSize": 16,
+  "scale": 3,
+  "walkSpeed": 4,
+  "overflowOffset": {
+    "x": 1,
+    "y": 0
+  },
+  "collisionLayer": "collision",
+  "objectLayer": "stations",
+  "tiledFile": "dungeon.tmj"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "ninja",
+  "type": "character",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "animations": {
+    "idle": {
+      "up": 1,
+      "down": 0,
+      "left": 2,
+      "right": 3
+    },
+    "walk": {
+      "up": 1,
+      "down": 0,
+      "left": 2,
+      "right": 3
+    }
+  },
+  "variants": ["blue", "green", "red", "yellow", "dark"]
+}

@@ -6,3 +6,5 @@ coverage/
 Thumbs.db
 # Elos working docs (local only)
 .elos/
+# Personal pixel themes (local only)
+themes/local/

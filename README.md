@@ -35,6 +35,20 @@ pnpm run build:scene-fixtures
 
 Commit updated `*.scenes.json` files when fixture captures change.
 
+## Themes
+
+Copy `themes/example/` when you add a theme. The theme file is `themes/<id>/theme.json`, next to a Tiled map and a tilesheet. `themes/example/` is a working map: `id` is `example`, tiles are 16×16, and `example.tmj` names the collision layer `collision` (0 is walkable, any other tile is blocked) and the object layer `stations`. Station points, each once and on a walkable tile, are `read`, `edit`, `command`, `think`, `web`, `spawn`, `exit`, and the `_2` slot of each. `tiles.png` is an 8×8 sheet of solid 16×16 tiles drawn for this example. It is not copied from the Kenney or Ninja packs. `parseTheme` accepts `id`, `type`, `tileSize`, `scale`, `walkSpeed`, `overflowOffset`, `collisionLayer`, `objectLayer`, `tiledFile`, and optional `icons`. The schema is `apps/viewer/src/pixel/theme.schema.json`.
+
+Put a theme you do not want to commit in `themes/local/` (for example `themes/local/<id>/theme.json`). That folder is listed in `.gitignore`. The viewer never lists directories. It reads `themes/index.json` for built-in themes and `themes/local/index.json` for personal ones. A missing `themes/local/` folder means there are no personal themes.
+
+Regenerate both index files with:
+
+```bash
+pnpm run themes:index
+```
+
+Built-in folders under `themes/` that contain `theme.json` are indexed, except `themes/local/`. `pnpm dev` runs the index via the viewer `predev` script (`node ../../scripts/write-theme-index.mjs`).
+
 ## Tests
 
 ```bash
